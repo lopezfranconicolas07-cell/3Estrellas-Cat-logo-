@@ -69,6 +69,59 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 15px;bor
 #threee-product-add{background:#254bff;border:0;color:#fff}
 #threee-product-whatsapp{background:transparent;border:1px solid #55506d;color:#fff}
 @media(min-width:650px){#threee-product-dialog{grid-template-columns:1.05fr .95fr}#threee-product-image-wrap{min-height:500px}#threee-product-image{max-height:82vh}#threee-product-content{align-self:center;padding:34px}}
+
+/* 3E MOBILE OPTIMIZATION */
+@media (max-width:600px){
+  body{overflow-x:hidden}
+  header{padding:12px 12px 10px}
+  .logo{width:min(240px,72vw)}
+  .logo img{max-height:68px}
+  .tag{font-size:9px;letter-spacing:2px}
+  nav{margin-top:12px;gap:7px;padding:0 1px 5px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  nav::-webkit-scrollbar{display:none}
+  nav button{min-height:42px;padding:10px 13px;font-size:12px}
+  .search-wrap{padding:0 12px;margin-top:12px}
+  .search-wrap input{min-height:46px;font-size:16px}
+  main{padding:12px 12px 110px}
+  .hero{padding:19px 0 17px}
+  .hero h1{font-size:clamp(29px,8vw,42px);letter-spacing:-1.5px}
+  .hero p{font-size:13px;line-height:1.5}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .product{min-width:0}
+  .product .photo{aspect-ratio:4/5;padding:0}
+  .product .photo img{width:100%;height:100%;object-fit:cover}
+  .info{padding:10px 9px}
+  .cat{font-size:9px}
+  .name{font-size:13px;line-height:1.3;min-height:34px;overflow-wrap:anywhere}
+  .price{font-size:15px;overflow-wrap:anywhere}
+  .transfer{font-size:12px}
+  .size{font-size:11px}
+  .buy,.detail-button{min-height:43px;padding:10px 5px;font-size:10px;line-height:1.3}
+  #threee-product-modal{padding:0;align-items:flex-end}
+  #threee-product-dialog{width:100%;max-height:94dvh;border-radius:16px 16px 0 0;overflow-y:auto;padding-bottom:env(safe-area-inset-bottom)}
+  #threee-product-image-wrap{min-height:180px}
+  #threee-product-image{max-height:38dvh;object-fit:contain}
+  #threee-product-content{padding:16px}
+  #threee-product-actions a,#threee-product-actions button{min-height:46px}
+  input,select,textarea{font-size:16px}
+  footer{padding-bottom:35px}
+}
+@media(max-width:360px){
+  .grid{gap:7px}
+  .info{padding:8px 7px}
+  .name{font-size:12px}
+  .price{font-size:14px}
+}
+/* Keep mobile cart controls comfortably tappable */
+@media(max-width:600px){
+  #threee-cart-button{right:12px;bottom:calc(12px + env(safe-area-inset-bottom));min-height:48px;padding:12px 16px}
+  #threee-cart-overlay{padding:0;align-items:flex-end}
+  #threee-cart-panel{width:100%;max-height:92dvh;border-radius:18px 18px 0 0;padding:18px 15px calc(18px + env(safe-area-inset-bottom));overflow-y:auto;-webkit-overflow-scrolling:touch}
+  #threee-cart-panel .threee-actions{position:sticky;bottom:0;background:#17131c;padding:10px 0 max(8px,env(safe-area-inset-bottom));}
+  #threee-cart-panel .threee-actions button{min-height:46px}
+  #threee-cart-panel .threee-qty button{min-width:38px;min-height:36px}
+}
+
 </style>
 </head>
 <body>
