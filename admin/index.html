@@ -245,6 +245,15 @@ button{
 .analytics-name{font-weight:800;font-size:14px}
 .analytics-meta{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5}
 .analytics-count{text-align:right;font-weight:800;white-space:nowrap}
+
+.admin-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.admin-nav button{padding:13px 8px;border-radius:11px;background:#17131c;color:var(--muted);border:1px solid var(--line);font-size:13px}
+.admin-nav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.page-heading{margin:0 0 5px}
+.page-description{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.45}
+.editor-top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:600px){.admin-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-nav button{min-height:46px}}
+
 .analytics-count small{display:block;color:var(--muted);font-size:10px;font-weight:400}
 @media(max-width:520px){.analytics-grid{gap:7px}.metric{padding:10px 8px}.metric strong{font-size:20px}.metric span{font-size:10px}}
 </style>
@@ -315,7 +324,14 @@ button{
 
   </div>
 
-  <section class="card" id="analyticsCard">
+  <nav class="admin-nav" aria-label="Secciones de administración">
+    <button type="button" data-tab="analytics" class="active">Estadísticas</button>
+    <button type="button" data-tab="new">Nuevo producto</button>
+    <button type="button" data-tab="catalog">Catálogo actual</button>
+    <button type="button" data-tab="edit" id="editTab" disabled>Edición</button>
+  </nav>
+
+  <section class="card admin-page" id="analyticsCard" data-page="analytics">
     <div class="topbar">
       <div><h2 style="margin:0 0 4px">Estadísticas de productos</h2><div class="muted">Qué prendas están despertando más interés.</div></div>
       <select id="analyticsRange" style="width:auto;min-width:130px"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option></select>
@@ -332,11 +348,12 @@ button{
   </section>
 
 
-  <section class="card">
+  <section class="card admin-page hidden" id="editorPage" data-page="new">
 
-    <h2 id="formTitle">
+    <div class="editor-top"><h2 id="formTitle">
       Agregar producto
-    </h2>
+    </h2><span class="muted" id="editorMode">Nuevo ingreso</span></div>
+    <p class="page-description" id="editorDescription">Completá los datos para publicar una prenda en el catálogo.</p>
 
     <input
       id="productId"
@@ -477,11 +494,12 @@ button{
   </section>
 
 
-  <section class="card">
+  <section class="card admin-page hidden" id="catalogPage" data-page="catalog">
 
     <h2>
       Catálogo actual
     </h2>
+    <p class="page-description">Revisá los productos publicados. Desde acá podés editar sus datos o eliminarlos.</p>
 
     <div id="list"></div>
 
@@ -515,7 +533,29 @@ const $ =
 
 
 let products = [];
+let currentAdminTab = "analytics";
 
+function switchAdminTab(tab){
+  if(tab === "edit" && !$("productId").value) return;
+  currentAdminTab = tab;
+  document.querySelectorAll(".admin-page").forEach(page => {
+    page.classList.toggle("hidden", page.dataset.page !== tab && !(tab === "edit" && page.dataset.page === "new"));
+  });
+  document.querySelectorAll(".admin-nav [data-tab]").forEach(button => {
+    button.classList.toggle("active", button.dataset.tab === tab);
+  });
+  if(tab === "new"){
+    $("formTitle").textContent = "Agregar producto";
+    $("editorMode").textContent = "Nuevo ingreso";
+    $("editorDescription").textContent = "Completá los datos para publicar una prenda en el catálogo.";
+  }
+  if(tab === "edit"){
+    $("formTitle").textContent = "Editar producto";
+    $("editorMode").textContent = "Editando";
+    $("editorDescription").textContent = "Modificá los datos necesarios y guardá los cambios.";
+  }
+  if(tab === "analytics") loadAnalytics();
+}
 
 function status(el,msg,ok=false){
 
@@ -701,7 +741,9 @@ function reset(){
   $("cancelBtn")
     .classList
     .add("hidden");
-
+  $("editorMode").textContent = "Nuevo ingreso";
+  $("editorDescription").textContent = "Completá los datos para publicar una prenda en el catálogo.";
+  $("editTab").disabled = true;
 
   clearStatus(
     $("saveStatus")
@@ -755,8 +797,8 @@ window.editProduct = id => {
 
   $("formTitle").textContent =
     "Editar producto";
-
-
+  $("editorMode").textContent = "Editando";
+  $("editorDescription").textContent = "Modificá los datos necesarios y guardá los cambios.";
   $("saveBtn").textContent =
     "Guardar cambios";
 
@@ -766,11 +808,9 @@ window.editProduct = id => {
     .remove("hidden");
 
 
-  window.scrollTo({
-    top:0,
-    behavior:"smooth"
-  });
-
+  $("editTab").disabled = false;
+  switchAdminTab("edit");
+  window.scrollTo({top:0,behavior:"smooth"});
 };
 
 
@@ -869,9 +909,17 @@ async () => {
 };
 
 
-$("cancelBtn").onclick =
-reset;
+$("cancelBtn").onclick = () => {
+  reset();
+  switchAdminTab("catalog");
+};
 
+document.querySelectorAll(".admin-nav [data-tab]").forEach(button => {
+  button.addEventListener("click", () => {
+    if(button.dataset.tab === "new") reset();
+    switchAdminTab(button.dataset.tab);
+  });
+});
 
 $("saveBtn").onclick =
 async () => {
