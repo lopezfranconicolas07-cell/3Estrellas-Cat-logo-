@@ -264,7 +264,6 @@ function openProductDetail(product, card) {
   const whatsapp = document.querySelector("#threee-product-whatsapp");
   whatsapp.href = whatsappLink(product);
   document.querySelector("#threee-product-add")?.addEventListener("click", () => {
-    trackProductEvent(product.id, "cart_add");
     const addButton = card?.querySelector(".threee-add");
     if (addButton) addButton.click();
     closeProductDetail();
@@ -284,10 +283,10 @@ function closeProductDetail() {
 }
 
 catalogEl.addEventListener("click", event => {
-  const whatsappLinkEl = event.target.closest("a[href*='wa.me/']");
-  if (whatsappLinkEl) {
-    const whatsappCard = whatsappLinkEl.closest(".product");
-    if (whatsappCard) trackProductEvent(whatsappCard.dataset.productId, "whatsapp_click");
+  const cartAdd = event.target.closest(".threee-add");
+  if (cartAdd) {
+    const cartCard = cartAdd.closest(".product");
+    if (cartCard) trackProductEvent(cartCard.dataset.productId, "cart_add");
   }
   const trigger = event.target.closest("[data-open-product]");
   if (!trigger) return;
@@ -297,6 +296,12 @@ catalogEl.addEventListener("click", event => {
 });
 
 document.querySelector("#threee-product-close").addEventListener("click", closeProductDetail);
+document.querySelector("#threee-product-actions").addEventListener("click", event => {
+  if (!event.target.closest("#threee-product-whatsapp")) return;
+  const productName = document.querySelector("#threee-product-name").textContent;
+  const product = products.find(item => item.name === productName);
+  if (product) trackProductEvent(product.id, "whatsapp_click");
+});
 document.querySelector("#threee-product-modal").addEventListener("click", event => {
   if (event.target.id === "threee-product-modal") closeProductDetail();
 });
