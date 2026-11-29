@@ -253,19 +253,18 @@
     const couponCode=appliedCoupon.trim().toUpperCase();
     const coupon=couponCode?activePromotions.find(p=>p.code===couponCode&&promoEligible(p,payment)):null;
     const chosen=[];
-    if(automatic[0]&&automatic[0].discount>0)chosen.push(automatic[0]);
-    if(coupon){
-      const couponResult={promo:coupon,discount:promotionDiscount(coupon,payment)};
-      if(couponResult.discount>0){
-        if(!chosen.length||((coupon.stackable===true)&&(chosen[0].promo.stackable===true)))chosen.push(couponResult);
-        else if(!chosen.length)chosen.push(couponResult);
-      }
-    }
+    const automaticBest=automatic[0]&&automatic[0].discount>0?automatic[0]:null;
+    const couponResult=coupon?{promo:coupon,discount:promotionDiscount(coupon,payment)}:null;
+    if(automaticBest&&couponResult&&couponResult.discount>0){
+      if(automaticBest.promo.stackable===true&&coupon.stackable===true)chosen.push(automaticBest,couponResult);
+      else chosen.push(couponResult.discount>automaticBest.discount?couponResult:automaticBest);
+    }else if(automaticBest)chosen.push(automaticBest);
+    else if(couponResult&&couponResult.discount>0)chosen.push(couponResult);
     const discount=Math.min(base,chosen.reduce((n,x)=>n+x.discount,0));
     let couponMessage="";
     if(couponCode&&!coupon)couponMessage="El cupón no es válido para este pago o no cumple las condiciones.";
-    else if(couponCode&&coupon&&!chosen.some(x=>x.promo.id===coupon.id))couponMessage="El cupón es válido, pero no se combina con la promoción automática aplicada.";
-    else if(coupon)couponMessage="Cupón aplicado: "+coupon.code;
+    else if(coupon&&chosen.some(x=>x.promo.id===coupon.id))couponMessage="Cupón aplicado: "+coupon.code;
+    else if(coupon)couponMessage="La oferta automática elegida ofrece un mayor beneficio que este cupón.";
     return {base,discount,total:Math.max(0,base-discount),chosen,couponMessage};
   }
 
@@ -462,7 +461,7 @@
     const finalResult=calculatePromotion(paymentMethod);
     const cardTotal=calculatePromotion("card").total;
     const transferTotal=calculatePromotion("transfer").total;
-    if(appliedCoupon&&!finalResult.couponMessage.startsWith("Cupón aplicado")&&finalResult.couponMessage){alert(finalResult.couponMessage);return;}
+    if(appliedCoupon&&finalResult.couponMessage.startsWith("El cupón no es válido")){alert(finalResult.couponMessage);return;}
     const lines = cart.map(item => {
       const payment = installmentInfo(item);
       return `• ${item.quantity} x ${item.name} | Talle: ${item.size}\n  Tarjeta: ${formatMoney(payment.cardTotal)} (${payment.count} cuotas de ${formatMoney(payment.perInstallment)})\n  Transferencia o efectivo: ${item.transferText}`;
