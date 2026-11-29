@@ -326,7 +326,6 @@
           <button type="button" id="threee-close" class="threee-secondary" style="padding:9px 12px;border-radius:9px">Cerrar</button>
         </div>
         <div id="threee-cart-items"></div>
-        <div id="threee-cart-summary"></div>
         <form id="threee-checkout">
           <h3 style="margin:18px 0 4px">Datos para coordinar la entrega</h3>
           <label class="threee-field">Nombre y apellido *<input name="customerName" required autocomplete="name"></label>
@@ -350,6 +349,7 @@
             </select>
           </label>
           <label class="threee-field">Observaciones<textarea name="notes" placeholder="Talles, horarios u otra información..."></textarea></label>
+          <div id="threee-cart-summary" style="margin-top:18px;padding-top:12px;border-top:1px solid #3a3045"></div>
           <label class="threee-field" style="display:flex;gap:9px;align-items:flex-start;line-height:1.4">
             <input name="recoveryConsent" type="checkbox" style="width:auto;margin:2px 0 0;flex:0 0 auto">
             <span>Acepto que 3Estrellas me contacte por WhatsApp si no termino este pedido, únicamente para ayudarme a completarlo. Es opcional.</span>
