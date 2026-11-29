@@ -258,6 +258,7 @@ function openProductDetail(product, card) {
   stock.textContent = product.stock ? "● Disponible" : "● Sin stock";
   stock.classList.toggle("unavailable", !product.stock);
   const actions = document.querySelector("#threee-product-actions");
+  actions.dataset.productId = product.id;
   actions.innerHTML = product.stock
     ? '<button id="threee-product-add" type="button">AGREGAR AL CARRITO</button><a id="threee-product-whatsapp" target="_blank" rel="noopener noreferrer">CONSULTAR POR WHATSAPP</a>'
     : '<a id="threee-product-whatsapp" target="_blank" rel="noopener noreferrer">CONSULTAR DISPONIBILIDAD</a>';
@@ -298,8 +299,8 @@ catalogEl.addEventListener("click", event => {
 document.querySelector("#threee-product-close").addEventListener("click", closeProductDetail);
 document.querySelector("#threee-product-actions").addEventListener("click", event => {
   if (!event.target.closest("#threee-product-whatsapp")) return;
-  const productName = document.querySelector("#threee-product-name").textContent;
-  const product = products.find(item => item.name === productName);
+  const productId = document.querySelector("#threee-product-actions").dataset.productId;
+  const product = products.find(item => String(item.id) === String(productId));
   if (product) trackProductEvent(product.id, "whatsapp_click");
 });
 document.querySelector("#threee-product-modal").addEventListener("click", event => {
