@@ -29,6 +29,10 @@ main{max-width:1100px;margin:auto;padding:16px 16px 90px}
 .product{background:var(--card);border:1px solid var(--line);border-radius:5px;overflow:hidden}
 .photo{aspect-ratio:4/5;background:linear-gradient(135deg,#24202a,#0f0d12);display:flex;align-items:center;justify-content:center;color:#716a78;font-size:12px;text-align:center;padding:15px}
 .photo img{width:100%;height:100%;object-fit:cover}
+.promo-badges{position:absolute;top:9px;left:9px;z-index:1;display:flex;flex-direction:column;align-items:flex-start;gap:5px;max-width:calc(100% - 18px);pointer-events:none}
+.promo-badge{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid #ffffff45;border-radius:3px;background:#7c3aed;color:#fff;font-size:10px;font-weight:900;line-height:1.15;letter-spacing:.35px;text-align:left;box-shadow:0 2px 10px #0008;white-space:normal}
+.promo-badge.coupon{background:#17131c;border-color:#c4b5fd;color:#e9ddff}
+.promo-badge .promo-symbol{font-size:14px;line-height:1}
 .info{padding:13px}
 .cat{font-size:10px;text-transform:uppercase;color:#91a4ff;letter-spacing:1px}
 .name{font-weight:800;margin:6px 0}
@@ -175,6 +179,7 @@ let products = [];
 let categories = ["Todos"];
 let selected = "Todos";
 let searchTerm = "";
+let activeCatalogPromotions = [];
 
 const filtersEl = document.querySelector("#filters");
 const catalogEl = document.querySelector("#catalog");
@@ -211,6 +216,44 @@ function renderFilters() {
   filtersEl.innerHTML = categories.map(category => `
     <button type="button" class="${category === selected ? "active" : ""}" data-category="${escapeHTML(category)}">${escapeHTML(category)}</button>
   `).join("");
+}
+
+
+function promotionBadgeText(promo) {
+  let label="";
+  if(promo.promotion_type==="percentage") label="% "+Number(promo.value||0)+" OFF";
+  else if(promo.promotion_type==="fixed_amount") label="$ "+new Intl.NumberFormat("es-AR",{maximumFractionDigits:0}).format(Number(promo.value||0))+" OFF";
+  else if(promo.promotion_type==="bundle_fixed") label="2 x $"+new Intl.NumberFormat("es-AR",{maximumFractionDigits:0}).format(Number(promo.fixed_price||0));
+  else if(promo.promotion_type==="bogo") label="2x1";
+  else if(promo.promotion_type==="second_percentage") label="2ª unidad -"+Number(promo.value||0)+"%";
+  else return "";
+  const methods=promo.payment_methods||[];
+  const paymentLabel=methods.length===1?({transfer:"TRANSFERENCIA",cash:"EFECTIVO",card:"TARJETA"}[methods[0]]||""):"";
+  return {label,paymentLabel};
+}
+function promotionsForProduct(product) {
+  const now=Date.now();
+  return activeCatalogPromotions.filter(p=>{
+    if(!p.active||(p.starts_at&&new Date(p.starts_at).getTime()>now)||(p.ends_at&&new Date(p.ends_at).getTime()<now))return false;
+    const ids=(p.product_ids||[]).map(String);
+    const productMatch=!ids.length||ids.includes(String(product.id));
+    const categories=(p.categories||[]).map(x=>String(x).trim().toLowerCase());
+    const categoryMatch=!categories.length||categories.includes(String(product.category||"").trim().toLowerCase());
+    return productMatch&&categoryMatch;
+  }).slice(0,2);
+}
+async function loadCatalogPromotions() {
+  try {
+    const response=await fetch(`${SUPABASE_URL}/rest/v1/promotions?select=id,name,promotion_type,value,fixed_price,code,active,starts_at,ends_at,payment_methods,product_ids,categories&active=eq.true`,{
+      headers:{apikey:SUPABASE_PUBLISHABLE_KEY}
+    });
+    if(!response.ok)throw new Error("Supabase "+response.status);
+    activeCatalogPromotions=await response.json();
+    render();
+  } catch(error) {
+    console.warn("No se pudieron cargar las etiquetas de promociones.",error);
+    activeCatalogPromotions=[];
+  }
 }
 
 function render() {
