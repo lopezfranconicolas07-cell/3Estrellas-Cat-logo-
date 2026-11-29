@@ -1192,7 +1192,7 @@ $("savePromoBtn").addEventListener("click",async()=>{
   if($("promoPayTransfer").checked)payment_methods.push("transfer");
   if($("promoPayCash").checked)payment_methods.push("cash");
   if($("promoPayCard").checked)payment_methods.push("card");
-  const code=$("promoCode").value.trim().toUpperCase().replace(/\\s+/g,"");
+  const code=$("promoCode").value.trim().toUpperCase().replace(/\s+/g,"");
   const product_ids=Array.from($("promoProducts").selectedOptions).map(o=>Number(o.value));
   const categories=$("promoCategories").value.split(",").map(x=>x.trim()).filter(Boolean);
   const starts=$("promoStarts").value?new Date($("promoStarts").value).toISOString():null;
