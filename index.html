@@ -242,6 +242,163 @@ function promotionsForProduct(product) {
     return productMatch&&categoryMatch;
   }).slice(0,2);
 }
+function getProductBadges(product) { return promotionsForProduct(product).map(p => { const b=promotionBadgeText(p); if(!b)return ''; const symbol=p.promotion_type==='fixed_amount'?'
+  try {
+    const response=await fetch(`${SUPABASE_URL}/rest/v1/promotions?select=id,name,promotion_type,value,fixed_price,code,active,starts_at,ends_at,payment_methods,product_ids,categories&active=eq.true`,{
+      headers:{apikey:SUPABASE_PUBLISHABLE_KEY}
+    });
+    if(!response.ok)throw new Error("Supabase "+response.status);
+    activeCatalogPromotions=await response.json();
+    render();
+  } catch(error) {
+    console.warn("No se pudieron cargar las etiquetas de promociones.",error);
+    activeCatalogPromotions=[];
+  }
+}
+
+function render() {
+  const filtered = products.filter(product => {
+    const matchesCategory = selected === "Todos" || product.category === selected;
+    const haystack = `${product.name} ${product.category} ${product.size}`.toLowerCase();
+    return matchesCategory && haystack.includes(searchTerm.toLowerCase());
+  });
+
+  catalogEl.innerHTML = filtered.map(product => `
+    <article class="product" data-product-id="${escapeHTML(product.id)}">
+      <button class="photo" type="button" data-open-product aria-label="Ver detalle de ${escapeHTML(product.name)}">
+        <span class="promo-badges">${getProductBadges(product)}</span>
+        ${product.image ? `<img src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}" loading="lazy" onerror="this.parentElement.textContent='Foto no disponible';">` : "FOTO DEL PRODUCTO"}
+      </button>
+      <div class="info">
+        <div class="cat">${escapeHTML(product.category)}</div>
+        <div class="name">${escapeHTML(product.name)}</div>
+        <div class="price">${escapeHTML(product.installments)}</div>
+        <div class="price transfer">${escapeHTML(product.transferPrice ?? product.transfer_price ?? "")} <small>por transferencia</small></div>
+        <div class="size">Talle: ${escapeHTML(product.size)}</div>
+        <div class="stock ${product.stock ? "" : "unavailable"}">${product.stock ? "● Disponible" : "● Sin stock"}</div>
+        ${product.stock ? `<a href="${whatsappLink(product)}" target="_blank" rel="noopener noreferrer"><button class="buy" type="button">Consultar por WhatsApp</button></a>` : ""}
+        <button class="detail-button" type="button" data-open-product>VER FICHA DEL PRODUCTO</button>
+      </div>
+    </article>
+  `).join("") || '<div class="empty">No hay productos en esta categoría.</div>';
+}
+
+
+function openProductDetail(product, card) {
+  if (!product) return;
+  trackProductEvent(product.id, "detail_view");
+  const modal = document.querySelector("#threee-product-modal");
+  const imageWrap = document.querySelector("#threee-product-image-wrap");
+  imageWrap.innerHTML = product.image
+    ? `<img id="threee-product-image" src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}">`
+    : '<div id="threee-product-no-image">FOTO DEL PRODUCTO</div>';
+  document.querySelector("#threee-product-category").textContent = product.category || "3ESTRELLAS";
+  document.querySelector("#threee-product-name").textContent = product.name || "Producto";
+  document.querySelector("#threee-product-price").textContent = product.installments || "";
+  document.querySelector("#threee-product-transfer").innerHTML = `${escapeHTML(product.transferPrice ?? product.transfer_price ?? "")} <small>por transferencia</small>`;
+  document.querySelector("#threee-product-size").textContent = `Talle: ${product.size || "Consultar"}`;
+  const stock = document.querySelector("#threee-product-stock");
+  stock.textContent = product.stock ? "● Disponible" : "● Sin stock";
+  stock.classList.toggle("unavailable", !product.stock);
+  const actions = document.querySelector("#threee-product-actions");
+  actions.dataset.productId = product.id;
+  actions.innerHTML = product.stock
+    ? '<button id="threee-product-add" type="button">AGREGAR AL CARRITO</button><a id="threee-product-whatsapp" target="_blank" rel="noopener noreferrer">CONSULTAR POR WHATSAPP</a>'
+    : '<a id="threee-product-whatsapp" target="_blank" rel="noopener noreferrer">CONSULTAR DISPONIBILIDAD</a>';
+  const whatsapp = document.querySelector("#threee-product-whatsapp");
+  whatsapp.href = whatsappLink(product);
+  document.querySelector("#threee-product-add")?.addEventListener("click", () => {
+    const addButton = card?.querySelector(".threee-add");
+    if (addButton) addButton.click();
+    closeProductDetail();
+  });
+  modal.classList.add("open");
+  modal.setAttribute("aria-hidden", "false");
+  document.body.style.overflow = "hidden";
+  document.querySelector("#threee-product-close").focus();
+}
+
+function closeProductDetail() {
+  const modal = document.querySelector("#threee-product-modal");
+  if (!modal) return;
+  modal.classList.remove("open");
+  modal.setAttribute("aria-hidden", "true");
+  document.body.style.overflow = "";
+}
+
+catalogEl.addEventListener("click", event => {
+  const cartAdd = event.target.closest(".threee-add");
+  if (cartAdd) {
+    const cartCard = cartAdd.closest(".product");
+    if (cartCard) trackProductEvent(cartCard.dataset.productId, "cart_add");
+  }
+  const trigger = event.target.closest("[data-open-product]");
+  if (!trigger) return;
+  const card = trigger.closest(".product");
+  const product = products.find(item => String(item.id) === String(card?.dataset.productId));
+  openProductDetail(product, card);
+});
+
+document.querySelector("#threee-product-close").addEventListener("click", closeProductDetail);
+document.querySelector("#threee-product-actions").addEventListener("click", event => {
+  if (!event.target.closest("#threee-product-whatsapp")) return;
+  const productId = document.querySelector("#threee-product-actions").dataset.productId;
+  const product = products.find(item => String(item.id) === String(productId));
+  if (product) trackProductEvent(product.id, "whatsapp_click");
+});
+document.querySelector("#threee-product-modal").addEventListener("click", event => {
+  if (event.target.id === "threee-product-modal") closeProductDetail();
+});
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") closeProductDetail();
+});
+
+filtersEl.addEventListener("click", event => {
+  const button = event.target.closest("button[data-category]");
+  if (!button) return;
+  selected = button.dataset.category;
+  renderFilters();
+  render();
+});
+
+document.querySelector("#search").addEventListener("input", event => {
+  searchTerm = event.target.value.trim();
+  render();
+});
+
+async function loadProductsFromSupabase() {
+  try {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/products?select=id,name,category,installments,transfer_price,size,stock,image&order=created_at.asc`, {
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
+      }
+    });
+
+    if (!response.ok) throw new Error(`Supabase ${response.status}`);
+
+    const data = await response.json();
+    if (!Array.isArray(data)) throw new Error("Respuesta inválida");
+
+    products = data.map(p => ({...p, transferPrice:p.transfer_price ?? ""}));
+    categories = ["Todos", ...new Set(products.map(p => p.category).filter(Boolean))];
+
+    renderFilters();
+    render();
+  } catch (error) {
+    console.error("No se pudo cargar el catálogo desde Supabase.", error);
+    catalogEl.innerHTML = '<div class="empty">No pudimos cargar los productos. Volvé a intentarlo en unos instantes.</div>';
+  }
+}
+
+renderFilters();
+loadProductsFromSupabase();
+</script>
+
+<script src="cart.js?v=20261129-3" defer></script>
+</body>
+</html>
+:'%'; return '<span class="promo-badge '+(p.code?'coupon':'')+'"><span class="promo-symbol">'+symbol+'</span>'+escapeHTML(b.label)+(p.code?' · CUPÓN '+escapeHTML(p.code):'')+(b.paymentLabel?' · '+escapeHTML(b.paymentLabel):'')+'</span>'; }).join(''); }
 async function loadCatalogPromotions() {
   try {
     const response=await fetch(`${SUPABASE_URL}/rest/v1/promotions?select=id,name,promotion_type,value,fixed_price,code,active,starts_at,ends_at,payment_methods,product_ids,categories&active=eq.true`,{
