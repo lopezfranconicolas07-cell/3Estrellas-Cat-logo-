@@ -235,6 +235,18 @@ button{
 .copy{
   white-space:nowrap
 }
+
+.analytics-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.metric{background:#100e14;border:1px solid var(--line);border-radius:12px;padding:13px}
+.metric strong{display:block;font-size:25px;margin-top:5px}
+.metric span{font-size:11px;color:var(--muted)}
+.analytics-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.analytics-row:last-child{border-bottom:0}
+.analytics-name{font-weight:800;font-size:14px}
+.analytics-meta{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5}
+.analytics-count{text-align:right;font-weight:800;white-space:nowrap}
+.analytics-count small{display:block;color:var(--muted);font-size:10px;font-weight:400}
+@media(max-width:520px){.analytics-grid{gap:7px}.metric{padding:10px 8px}.metric strong{font-size:20px}.metric span{font-size:10px}}
 </style>
 </head>
 
@@ -302,6 +314,22 @@ button{
     </div>
 
   </div>
+
+  <section class="card" id="analyticsCard">
+    <div class="topbar">
+      <div><h2 style="margin:0 0 4px">Estadísticas de productos</h2><div class="muted">Qué prendas están despertando más interés.</div></div>
+      <select id="analyticsRange" style="width:auto;min-width:130px"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option></select>
+    </div>
+    <div class="analytics-grid">
+      <div class="metric"><span>Fichas visitadas</span><strong id="metricViews">—</strong></div>
+      <div class="metric"><span>Clics WhatsApp</span><strong id="metricWhatsApp">—</strong></div>
+      <div class="metric"><span>Agregados al carrito</span><strong id="metricCart">—</strong></div>
+    </div>
+    <h2 style="margin:18px 0 5px">Productos con más interés</h2>
+    <div class="muted" style="margin-bottom:8px">Ordenados por aperturas de ficha. Los datos comienzan a registrarse desde esta mejora.</div>
+    <div id="analyticsRanking" class="muted">Cargando estadísticas…</div>
+    <div id="analyticsStatus" class="note" style="margin-top:10px"></div>
+  </section>
 
 
   <section class="card">
@@ -987,6 +1015,45 @@ async () => {
 };
 
 
+async function loadAnalytics(){
+  const days = Number($("analyticsRange").value || 30);
+  const since = new Date(Date.now() - days * 86400000).toISOString();
+  $("analyticsRanking").textContent = "Cargando…";
+  $("analyticsStatus").textContent = "";
+  try {
+    const {data, error} = await sb.from("product_analytics_events")
+      .select("product_id,event_type,created_at")
+      .gte("created_at", since);
+    if (error) throw error;
+    const events = data || [];
+    const totals = {detail_view:0, whatsapp_click:0, cart_add:0};
+    const byProduct = {};
+    events.forEach(event => {
+      totals[event.event_type] = (totals[event.event_type] || 0) + 1;
+      const id = String(event.product_id);
+      if (!byProduct[id]) byProduct[id] = {detail_view:0,whatsapp_click:0,cart_add:0,total:0};
+      byProduct[id][event.event_type] = (byProduct[id][event.event_type] || 0) + 1;
+      byProduct[id].total++;
+    });
+    $("metricViews").textContent = totals.detail_view;
+    $("metricWhatsApp").textContent = totals.whatsapp_click;
+    $("metricCart").textContent = totals.cart_add;
+    const ranked = Object.entries(byProduct).sort((x,y) => y[1].detail_view-x[1].detail_view || y[1].total-x[1].total).slice(0,10);
+    $("analyticsRanking").innerHTML = ranked.length ? ranked.map(([id,counts],i) => {
+      const product = products.find(p => String(p.id) === id);
+      const name = product?.name || ("Producto #" + id);
+      return `<div class="analytics-row"><div><div class="analytics-name">${i+1}. ${esc(name)}</div><div class="analytics-meta">Ficha: ${counts.detail_view} · WhatsApp: ${counts.whatsapp_click} · Carrito: ${counts.cart_add}</div></div><div class="analytics-count">${counts.detail_view}<small>visitas</small></div></div>`;
+    }).join("") : "Todavía no hay interacciones registradas en este período.";
+    $("analyticsStatus").textContent = "Los datos se actualizan al volver a cargar esta sección. Se cuentan interacciones, no personas únicas.";
+  } catch(error) {
+    $("analyticsRanking").textContent = "No se pudieron cargar las estadísticas.";
+    $("analyticsStatus").textContent = error.message || String(error);
+  }
+}
+
+$("analyticsRange").addEventListener("change", loadAnalytics);
+
+
 async function init(){
 
   const {
@@ -1025,6 +1092,7 @@ async function init(){
   try{
 
     await load();
+    await loadAnalytics();
 
   }
 
