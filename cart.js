@@ -202,6 +202,8 @@
       const response=await fetch("https://pwiakszymoicfqxvkchm.supabase.co/rest/v1/promotions?select=*&active=eq.true",{headers:{apikey:RECOVERY_API_KEY}});
       if(!response.ok) throw new Error("No se pudieron cargar las promociones");
       activePromotions=await response.json();
+      const list=document.querySelector("#threee-promo-strip-items");
+      if(list)list.innerHTML=activePromotions.map(p=>`<div>${escapeHtml(p.name)}${p.code?` · Código: <strong>${escapeHtml(p.code)}</strong>`:""}${p.description?` · ${escapeHtml(p.description)}`:""}</div>`).join("")||"Por ahora no hay promociones activas.";
     }catch(error){console.warn("Promociones no disponibles.",error);activePromotions=[];}
   }
   function promoEligible(promo,payment){
@@ -302,6 +304,13 @@
     `;
     document.head.appendChild(style);
 
+    const promoStrip=document.createElement("section");
+    promoStrip.id="threee-promo-strip";
+    promoStrip.style.cssText="max-width:1100px;margin:14px auto;padding:0 16px";
+    promoStrip.innerHTML='<div style="background:#17131c;border:1px solid #3a3045;border-radius:8px;padding:13px 15px;color:#f5f3f7"><strong style="display:block;margin-bottom:7px">PROMOCIONES 3E ⭐</strong><div id="threee-promo-strip-items" style="display:grid;gap:6px;color:#d8d1e2;font-size:13px">Consultá las promociones disponibles en el carrito.</div></div>';
+    const catalogNode=document.querySelector("#catalog");
+    if(catalogNode)catalogNode.parentElement.insertBefore(promoStrip,catalogNode);
+
     const button = document.createElement("button");
     button.id = "threee-cart-button";
     button.type = "button";
@@ -335,7 +344,6 @@
           <label class="threee-field">Dirección (si corresponde)<input name="address" autocomplete="street-address"></label>
           <label class="threee-field">Forma de pago *
             <select name="payment" required>
-              <option value="">Elegí cómo querés pagar</option>
               <option value="">Elegí cómo querés pagar</option>
               <option value="card">Tarjeta / Mercado Pago (3 cuotas sin interés)</option>
               <option value="transfer">Transferencia bancaria</option>
