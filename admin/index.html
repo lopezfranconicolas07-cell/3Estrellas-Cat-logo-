@@ -246,7 +246,7 @@ button{
 .analytics-meta{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5}
 .analytics-count{text-align:right;font-weight:800;white-space:nowrap}
 
-.admin-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.admin-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 16px}
 .admin-nav button{padding:13px 8px;border-radius:11px;background:#17131c;color:var(--muted);border:1px solid var(--line);font-size:13px}
 .admin-nav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
 .page-heading{margin:0 0 5px}
@@ -329,6 +329,7 @@ button{
     <button type="button" data-tab="new">Nuevo producto</button>
     <button type="button" data-tab="catalog">Catálogo actual</button>
     <button type="button" data-tab="edit" id="editTab" disabled>Edición</button>
+    <button type="button" data-tab="promotions">Promociones</button>
   </nav>
 
   <section class="card admin-page" id="analyticsCard" data-page="analytics">
@@ -505,6 +506,60 @@ button{
 
   </section>
 
+
+  <section class="card admin-page hidden" id="promotionsPage" data-page="promotions">
+    <div class="editor-top"><h2>Promociones y cupones</h2><span class="muted">Reglas de venta 3E</span></div>
+    <p class="page-description">Creá beneficios y definí exactamente cuándo se aplican. Los cambios se reflejan en el carrito de la tienda.</p>
+    <input id="promotionId" type="hidden">
+    <div class="row">
+      <div><label>Nombre interno</label><input id="promoName" placeholder="Ej. Comunidad 3E - 10% extra"></div>
+      <div><label>Código de cupón (opcional)</label><input id="promoCode" placeholder="COMUNIDAD3E"></div>
+    </div>
+    <div class="row">
+      <div><label>Tipo de beneficio</label><select id="promoType">
+        <option value="percentage">Porcentaje de descuento</option>
+        <option value="fixed_amount">Descuento fijo en pesos</option>
+        <option value="bundle_fixed">Precio fijo por grupo (ej. 2x $35.000)</option>
+        <option value="bogo">2x1 (menor valor gratis)</option>
+        <option value="second_percentage">Descuento en segunda unidad</option>
+      </select></div>
+      <div><label>Valor (% o pesos, según tipo)</label><input id="promoValue" type="number" min="0" step="0.01" value="10"></div>
+    </div>
+    <div class="row">
+      <div><label>Precio del grupo (solo 2x precio fijo)</label><input id="promoFixedPrice" type="number" min="0" step="1" placeholder="35000"></div>
+      <div><label>Compra mínima ($)</label><input id="promoMinPurchase" type="number" min="0" step="1" value="0"></div>
+    </div>
+    <div class="row">
+      <div><label>Cantidad mínima de prendas</label><input id="promoMinQuantity" type="number" min="1" step="1" value="1"></div>
+      <div><label>Productos incluidos (vacío = todos)</label><select id="promoProducts" multiple size="5"></select></div>
+    </div>
+    <label>Categorías incluidas (separadas por coma; vacío = todas)</label>
+    <input id="promoCategories" placeholder="Remeras, Pantalones, Buzos">
+    <label>Medios de pago habilitados</label>
+    <div class="row">
+      <label><input id="promoPayTransfer" type="checkbox" checked style="width:auto;margin-right:7px">Transferencia</label>
+      <label><input id="promoPayCash" type="checkbox" checked style="width:auto;margin-right:7px">Efectivo</label>
+      <label><input id="promoPayCard" type="checkbox" style="width:auto;margin-right:7px">Tarjeta / 3 cuotas</label>
+      <label><input id="promoAdditionalTransfer" type="checkbox" style="width:auto;margin-right:7px">Permitir adicional al descuento habitual de transferencia</label>
+    </div>
+    <div class="row">
+      <div><label>Válida desde (opcional)</label><input id="promoStarts" type="datetime-local"></div>
+      <div><label>Válida hasta (opcional)</label><input id="promoEnds" type="datetime-local"></div>
+    </div>
+    <div class="row">
+      <label><input id="promoStackable" type="checkbox" style="width:auto;margin-right:7px">Permitir combinar con otra promoción compatible</label>
+      <label><input id="promoActive" type="checkbox" checked style="width:auto;margin-right:7px">Promoción activa</label>
+    </div>
+    <div class="actions">
+      <button class="primary" id="savePromoBtn" type="button">Guardar promoción</button>
+      <button id="cancelPromoBtn" type="button" class="hidden">Cancelar edición</button>
+      <button id="clearPromoBtn" type="button">Limpiar formulario</button>
+    </div>
+    <div id="promoStatus" class="status hidden"></div>
+    <h2 style="margin-top:24px">Promociones creadas</h2>
+    <div id="promotionsList" class="muted">Cargando promociones…</div>
+  </section>
+
 </section>
 
 </main>
@@ -555,6 +610,7 @@ function switchAdminTab(tab){
     $("editorDescription").textContent = "Modificá los datos necesarios y guardá los cambios.";
   }
   if(tab === "analytics") loadAnalytics();
+  if(tab === "promotions") loadPromotions();
 }
 
 function status(el,msg,ok=false){
@@ -1063,6 +1119,103 @@ async () => {
 
 };
 
+
+
+const promoTypeLabels = {percentage:"% OFF",fixed_amount:"Descuento fijo",bundle_fixed:"Precio por grupo",bogo:"2x1",second_percentage:"Descuento segunda unidad"};
+function localDateValue(value){
+  if(!value) return "";
+  const d=new Date(value); if(Number.isNaN(d.getTime())) return "";
+  const local=new Date(d.getTime()-d.getTimezoneOffset()*60000);
+  return local.toISOString().slice(0,16);
+}
+function resetPromotionForm(){
+  $("promotionId").value=""; $("promoName").value=""; $("promoCode").value="";
+  $("promoType").value="percentage"; $("promoValue").value="10"; $("promoFixedPrice").value="";
+  $("promoMinPurchase").value="0"; $("promoMinQuantity").value="1"; $("promoCategories").value="";
+  $("promoProducts").selectedIndex=-1; $("promoPayTransfer").checked=true; $("promoPayCash").checked=true;
+  $("promoPayCard").checked=false; $("promoAdditionalTransfer").checked=false;
+  $("promoStarts").value=""; $("promoEnds").value=""; $("promoStackable").checked=false; $("promoActive").checked=true;
+  $("savePromoBtn").textContent="Guardar promoción"; $("cancelPromoBtn").classList.add("hidden");
+  clearStatus($("promoStatus"));
+}
+async function loadPromotionProductOptions(){
+  const select=$("promoProducts"); if(!select) return;
+  select.innerHTML=products.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.category)+'</option>').join("");
+}
+async function loadPromotions(){
+  $("promotionsList").textContent="Cargando promociones…";
+  try{
+    await loadPromotionProductOptions();
+    const {data,error}=await sb.from("promotions").select("*").order("created_at",{ascending:false});
+    if(error) throw error;
+    const rows=data||[];
+    $("promotionsList").innerHTML=rows.length?rows.map(p=>{
+      const dates=[p.starts_at?new Date(p.starts_at).toLocaleString("es-AR"):"Sin inicio",p.ends_at?new Date(p.ends_at).toLocaleString("es-AR"):"Sin vencimiento"].join(" · ");
+      const condition=[(p.payment_methods||[]).join("/"),Number(p.min_purchase)>0?"Mín. "+moneyLabel(p.min_purchase):"",Number(p.min_quantity)>1?"Desde "+p.min_quantity+" prendas":"",p.code?"Cupón "+p.code:"Automática"].filter(Boolean).join(" · ");
+      return '<div class="analytics-row"><div><div class="analytics-name">'+esc(p.name)+' '+(p.active?'<span class="in">● Activa</span>':'<span class="out">● Pausada</span>')+'</div><div class="analytics-meta">'+esc(promoTypeLabels[p.promotion_type]||p.promotion_type)+' · '+esc(condition)+'<br>'+esc(dates)+'</div></div><div class="actions"><button type="button" onclick="editPromotion('+p.id+')">Editar</button><button type="button" onclick="togglePromotion('+p.id+')">'+(p.active?"Pausar":"Activar")+'</button><button type="button" class="danger" onclick="deletePromotion('+p.id+')">Eliminar</button></div></div>';
+    }).join(""):'Todavía no creaste promociones.';
+    window._threeePromotions=rows;
+  }catch(e){$("promotionsList").textContent="No se pudieron cargar las promociones: "+e.message;}
+}
+function moneyLabel(n){return new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(Number(n)||0);}
+window.editPromotion=id=>{
+  const p=(window._threeePromotions||[]).find(x=>x.id===id); if(!p)return;
+  $("promotionId").value=p.id; $("promoName").value=p.name||""; $("promoCode").value=p.code||"";
+  $("promoType").value=p.promotion_type; $("promoValue").value=p.value||0; $("promoFixedPrice").value=p.fixed_price||0;
+  $("promoMinPurchase").value=p.min_purchase||0; $("promoMinQuantity").value=p.min_quantity||1;
+  $("promoCategories").value=(p.categories||[]).join(", ");
+  Array.from($("promoProducts").options).forEach(o=>o.selected=(p.product_ids||[]).map(String).includes(o.value));
+  $("promoPayTransfer").checked=(p.payment_methods||[]).includes("transfer");
+  $("promoPayCash").checked=(p.payment_methods||[]).includes("cash");
+  $("promoPayCard").checked=(p.payment_methods||[]).includes("card");
+  $("promoAdditionalTransfer").checked=!!p.additional_to_transfer;
+  $("promoStarts").value=localDateValue(p.starts_at); $("promoEnds").value=localDateValue(p.ends_at);
+  $("promoStackable").checked=!!p.stackable; $("promoActive").checked=!!p.active;
+  $("savePromoBtn").textContent="Guardar cambios"; $("cancelPromoBtn").classList.remove("hidden");
+  window.scrollTo({top:0,behavior:"smooth"});
+};
+window.togglePromotion=async id=>{
+  const p=(window._threeePromotions||[]).find(x=>x.id===id); if(!p)return;
+  const {error}=await sb.from("promotions").update({active:!p.active}).eq("id",id);
+  if(error){alert(error.message);return;} await loadPromotions();
+};
+window.deletePromotion=async id=>{
+  const p=(window._threeePromotions||[]).find(x=>x.id===id); if(!p||!confirm('¿Eliminar la promoción "'+p.name+'"?'))return;
+  const {error}=await sb.from("promotions").delete().eq("id",id);
+  if(error){alert(error.message);return;} await loadPromotions();
+};
+$("clearPromoBtn").addEventListener("click",resetPromotionForm);
+$("cancelPromoBtn").addEventListener("click",resetPromotionForm);
+$("savePromoBtn").addEventListener("click",async()=>{
+  clearStatus($("promoStatus"));
+  const payment_methods=[];
+  if($("promoPayTransfer").checked)payment_methods.push("transfer");
+  if($("promoPayCash").checked)payment_methods.push("cash");
+  if($("promoPayCard").checked)payment_methods.push("card");
+  const code=$("promoCode").value.trim().toUpperCase().replace(/\\s+/g,"");
+  const product_ids=Array.from($("promoProducts").selectedOptions).map(o=>Number(o.value));
+  const categories=$("promoCategories").value.split(",").map(x=>x.trim()).filter(Boolean);
+  const starts=$("promoStarts").value?new Date($("promoStarts").value).toISOString():null;
+  const ends=$("promoEnds").value?new Date($("promoEnds").value).toISOString():null;
+  const payload={
+    name:$("promoName").value.trim(),description:$("promoName").value.trim(),
+    promotion_type:$("promoType").value,value:Number($("promoValue").value||0),
+    fixed_price:Number($("promoFixedPrice").value||0),code:code||null,
+    active:$("promoActive").checked,starts_at:starts,ends_at:ends,
+    payment_methods,min_purchase:Number($("promoMinPurchase").value||0),
+    min_quantity:Number($("promoMinQuantity").value||1),product_ids,categories,
+    stackable:$("promoStackable").checked,additional_to_transfer:$("promoAdditionalTransfer").checked
+  };
+  if(!payload.name||!payment_methods.length){status($("promoStatus"),"Ingresá un nombre y al menos un medio de pago.");return;}
+  if(payload.value<0||payload.min_purchase<0||payload.min_quantity<1){status($("promoStatus"),"Revisá los valores de la promoción.");return;}
+  if(payload.promotion_type==="bundle_fixed"&&payload.fixed_price<=0){status($("promoStatus"),"Indicá el precio final del grupo.");return;}
+  if(starts&&ends&&new Date(ends)<=new Date(starts)){status($("promoStatus"),"La fecha de fin debe ser posterior al inicio.");return;}
+  const id=$("promotionId").value;
+  const result=id?await sb.from("promotions").update(payload).eq("id",id):await sb.from("promotions").insert(payload);
+  if(result.error){status($("promoStatus"),result.error.message);return;}
+  status($("promoStatus"),id?"Promoción actualizada.":"Promoción creada.",true);
+  resetPromotionForm(); await loadPromotions();
+});
 
 async function loadAnalytics(){
   const days = Number($("analyticsRange").value || 30);
