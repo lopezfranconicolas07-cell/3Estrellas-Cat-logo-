@@ -210,7 +210,6 @@
     const now=Date.now();
     if(!promo.active || (promo.starts_at&&new Date(promo.starts_at).getTime()>now) || (promo.ends_at&&new Date(promo.ends_at).getTime()<now))return false;
     if(!(promo.payment_methods||[]).includes(payment))return false;
-    if((payment==="transfer"||payment==="cash")&&!promo.additional_to_transfer)return false;
     const eligible=cart.filter(item=>{
       const productMatch=!(promo.product_ids||[]).length||(promo.product_ids||[]).map(String).includes(String(item.id));
       const categoryMatch=!(promo.categories||[]).length||(promo.categories||[]).some(c=>String(c).toLowerCase()===String(item.category).toLowerCase());
