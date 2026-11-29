@@ -7,6 +7,8 @@
   const STORAGE_KEY = "3e_cart_v1";
   let cart = loadCart();
   let whatsappNumber = "";
+  let activePromotions = [];
+  let appliedCoupon = "";
 
   const RECOVERY_ENDPOINT = "https://pwiakszymoicfqxvkchm.supabase.co/functions/v1/threee-recovery-track";
   const RECOVERY_API_KEY = "sb_publishable_i0xPBsdCEkHpyNSrPlpTDw_Ku6wrXU5";
@@ -133,7 +135,7 @@
       if (match) whatsappNumber = match[1];
     }
     return {
-      id: [name, size, transferText].join("|").toLowerCase(),
+      id: String(card.dataset.productId || [name, size, transferText].join("|").toLowerCase()),
       name, category, installmentText, transferText, size, image,
       transferPrice: moneyNumber(transferText)
     };
@@ -192,6 +194,77 @@
     return String(value ?? "").replace(/[&<>"']/g, ch => ({
       "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
     })[ch]);
+  }
+
+
+  async function loadPromotions(){
+    try{
+      const response=await fetch("https://pwiakszymoicfqxvkchm.supabase.co/rest/v1/promotions?select=*&active=eq.true",{headers:{apikey:RECOVERY_API_KEY}});
+      if(!response.ok) throw new Error("No se pudieron cargar las promociones");
+      activePromotions=await response.json();
+    }catch(error){console.warn("Promociones no disponibles.",error);activePromotions=[];}
+  }
+  function promoEligible(promo,payment){
+    const now=Date.now();
+    if(!promo.active || (promo.starts_at&&new Date(promo.starts_at).getTime()>now) || (promo.ends_at&&new Date(promo.ends_at).getTime()<now))return false;
+    if(!(promo.payment_methods||[]).includes(payment))return false;
+    if((payment==="transfer"||payment==="cash")&&!promo.additional_to_transfer)return false;
+    const eligible=cart.filter(item=>{
+      const productMatch=!(promo.product_ids||[]).length||(promo.product_ids||[]).map(String).includes(String(item.id));
+      const categoryMatch=!(promo.categories||[]).length||(promo.categories||[]).some(c=>String(c).toLowerCase()===String(item.category).toLowerCase());
+      return productMatch&&categoryMatch;
+    });
+    const qty=eligible.reduce((n,item)=>n+item.quantity,0);
+    const subtotal=eligible.reduce((n,item)=>n+unitPrice(item,payment)*item.quantity,0);
+    return qty>=Number(promo.min_quantity||1)&&subtotal>=Number(promo.min_purchase||0)&&eligible.length>0;
+  }
+  function unitPrice(item,payment){
+    if(payment==="card")return installmentInfo(item).cardTotal;
+    return Number(item.transferPrice)||0;
+  }
+  function promotionDiscount(promo,payment){
+    const eligible=cart.filter(item=>{
+      const productMatch=!(promo.product_ids||[]).length||(promo.product_ids||[]).map(String).includes(String(item.id));
+      const categoryMatch=!(promo.categories||[]).length||(promo.categories||[]).some(c=>String(c).toLowerCase()===String(item.category).toLowerCase());
+      return productMatch&&categoryMatch;
+    }).flatMap(item=>Array.from({length:item.quantity},()=>({price:unitPrice(item,payment)}))).sort((a,b)=>b.price-a.price);
+    const qty=eligible.length, subtotal=eligible.reduce((n,x)=>n+x.price,0), group= Math.max(2,Number(promo.min_quantity)||2);
+    if(!qty)return 0;
+    if(promo.promotion_type==="percentage")return subtotal*Number(promo.value||0)/100;
+    if(promo.promotion_type==="fixed_amount")return Math.min(subtotal,Number(promo.value||0));
+    if(promo.promotion_type==="bundle_fixed"){
+      const groups=Math.floor(qty/group);let discount=0;
+      for(let g=0;g<groups;g++)discount+=Math.max(0,eligible.slice(g*group,(g+1)*group).reduce((n,x)=>n+x.price,0)-Number(promo.fixed_price||0));
+      return discount;
+    }
+    if(promo.promotion_type==="bogo"){
+      let discount=0;for(let i=1;i<qty;i+=2)discount+=eligible[i].price;return discount;
+    }
+    if(promo.promotion_type==="second_percentage"){
+      let discount=0;for(let i=1;i<qty;i+=2)discount+=eligible[i].price*Number(promo.value||0)/100;return discount;
+    }
+    return 0;
+  }
+  function calculatePromotion(payment){
+    const base=cart.reduce((n,item)=>n+unitPrice(item,payment)*item.quantity,0);
+    const automatic=activePromotions.filter(p=>!p.code&&promoEligible(p,payment)).map(p=>({promo:p,discount:promotionDiscount(p,payment)})).sort((a,b)=>b.discount-a.discount);
+    const couponCode=appliedCoupon.trim().toUpperCase();
+    const coupon=couponCode?activePromotions.find(p=>p.code===couponCode&&promoEligible(p,payment)):null;
+    const chosen=[];
+    if(automatic[0]&&automatic[0].discount>0)chosen.push(automatic[0]);
+    if(coupon){
+      const couponResult={promo:coupon,discount:promotionDiscount(coupon,payment)};
+      if(couponResult.discount>0){
+        if(!chosen.length||((coupon.stackable===true)&&(chosen[0].promo.stackable===true)))chosen.push(couponResult);
+        else if(!chosen.length)chosen.push(couponResult);
+      }
+    }
+    const discount=Math.min(base,chosen.reduce((n,x)=>n+x.discount,0));
+    let couponMessage="";
+    if(couponCode&&!coupon)couponMessage="El cupón no es válido para este pago o no cumple las condiciones.";
+    else if(couponCode&&coupon&&!chosen.some(x=>x.promo.id===coupon.id))couponMessage="El cupón es válido, pero no se combina con la promoción automática aplicada.";
+    else if(coupon)couponMessage="Cupón aplicado: "+coupon.code;
+    return {base,discount,total:Math.max(0,base-discount),chosen,couponMessage};
   }
 
   function createInterface() {
@@ -263,9 +336,10 @@
           <label class="threee-field">Forma de pago *
             <select name="payment" required>
               <option value="">Elegí cómo querés pagar</option>
-              <option value="Mercado Pago - link de pago (3 cuotas sin interés)">Mercado Pago - link de pago (3 cuotas sin interés)</option>
-              <option value="Transferencia bancaria (20% OFF / precio publicado)">Transferencia bancaria (20% OFF / precio publicado)</option>
-              <option value="Efectivo (20% OFF / precio publicado)">Efectivo (20% OFF / precio publicado)</option>
+              <option value="">Elegí cómo querés pagar</option>
+              <option value="card">Tarjeta / Mercado Pago (3 cuotas sin interés)</option>
+              <option value="transfer">Transferencia bancaria</option>
+              <option value="cash">Efectivo</option>
             </select>
           </label>
           <label class="threee-field">Observaciones<textarea name="notes" placeholder="Talles, horarios u otra información..."></textarea></label>
@@ -287,6 +361,7 @@
     document.querySelector("#threee-close").addEventListener("click", closeCart);
     document.querySelector("#threee-continue").addEventListener("click", closeCart);
     document.querySelector("#threee-checkout").addEventListener("submit", submitOrder);
+    document.querySelector("#threee-checkout [name=\"payment\"]").addEventListener("change",renderCart);
     updateCartBadge();
     renderCart();
   }
@@ -329,13 +404,26 @@
         </div>
       </div>`).join("");
 
-    const transferTotal = cart.reduce((sum, item) => sum + item.transferPrice * item.quantity, 0);
-    const cardTotal = cart.reduce((sum, item) => sum + installmentInfo(item).cardTotal * item.quantity, 0);
+    const cardTotal = calculatePromotion("card");
+    const transferTotal = calculatePromotion("transfer");
+    const cashTotal = calculatePromotion("cash");
+    const payment = document.querySelector('#threee-checkout [name="payment"]')?.value || "";
+    const selectedResult = payment ? calculatePromotion(payment) : null;
     summaryEl.innerHTML = `
-      <div class="threee-total"><span>Total con tarjeta</span><span>${formatMoney(cardTotal)}</span></div>
-      <div class="threee-muted" style="text-align:right;margin-top:-9px">En 3 cuotas sin interés, según cada producto.</div>
-      <div class="threee-total"><span>Total por transferencia o efectivo</span><span>${formatMoney(transferTotal)}</span></div>
-      <div class="threee-muted">Elegí la forma de pago al completar el pedido. Los importes se muestran por separado para que puedas compararlos.</div>`;
+      <div class="threee-total"><span>Total con tarjeta</span><span>${formatMoney(cardTotal.total)}</span></div>
+      <div class="threee-total"><span>Total por transferencia</span><span>${formatMoney(transferTotal.total)}</span></div>
+      <div class="threee-total"><span>Total en efectivo</span><span>${formatMoney(cashTotal.total)}</span></div>
+      ${selectedResult&&selectedResult.chosen.length?'<div class="threee-muted" style="color:#86efac">Beneficio aplicado: '+selectedResult.chosen.map(x=>escapeHtml(x.promo.name)).join(", ")+' · Ahorrás '+formatMoney(selectedResult.discount)+'</div>':""}
+      ${selectedResult&&selectedResult.couponMessage?'<div class="threee-muted" style="color:#c4b5fd">'+escapeHtml(selectedResult.couponMessage)+'</div>':""}
+      <div style="display:flex;gap:8px;margin:12px 0">
+        <input id="threee-coupon-code" aria-label="Código de descuento" placeholder="Código de cupón" value="${escapeHtml(appliedCoupon)}" style="min-width:0;flex:1;padding:11px;border-radius:9px;border:1px solid #51445e;background:#0f0c13;color:#fff">
+        <button type="button" id="threee-apply-coupon" class="threee-secondary">Aplicar</button>
+      </div>
+      <div class="threee-muted">Los beneficios dependen de las prendas, el importe mínimo y el medio de pago. Si una promoción no es acumulable, se aplica solo la opción permitida.</div>`;
+    summaryEl.querySelector("#threee-apply-coupon")?.addEventListener("click",()=>{
+      appliedCoupon=summaryEl.querySelector("#threee-coupon-code").value.trim().toUpperCase();
+      renderCart();
+    });
 
     itemsEl.querySelectorAll("[data-cart-action]").forEach(button => {
       button.addEventListener("click", () => {
@@ -362,8 +450,11 @@
     if (!form.reportValidity()) return;
 
     const data = new FormData(form);
-    const transferTotal = cart.reduce((sum, item) => sum + item.transferPrice * item.quantity, 0);
-    const cardTotal = cart.reduce((sum, item) => sum + installmentInfo(item).cardTotal * item.quantity, 0);
+    const paymentMethod=String(data.get("payment")||"");
+    const finalResult=calculatePromotion(paymentMethod);
+    const cardTotal=calculatePromotion("card").total;
+    const transferTotal=calculatePromotion("transfer").total;
+    if(appliedCoupon&&!finalResult.couponMessage.startsWith("Cupón aplicado")&&finalResult.couponMessage){alert(finalResult.couponMessage);return;}
     const lines = cart.map(item => {
       const payment = installmentInfo(item);
       return `• ${item.quantity} x ${item.name} | Talle: ${item.size}\n  Tarjeta: ${formatMoney(payment.cardTotal)} (${payment.count} cuotas de ${formatMoney(payment.perInstallment)})\n  Transferencia o efectivo: ${item.transferText}`;
@@ -381,7 +472,11 @@
       lines,
       "",
       `TOTAL con tarjeta: ${formatMoney(cardTotal)} (3 cuotas sin interés)`,
-      `TOTAL por transferencia o efectivo: ${formatMoney(transferTotal)}`,
+      `TOTAL por transferencia: ${formatMoney(transferTotal)}`,
+      `TOTAL según medio elegido (${paymentMethod}): ${formatMoney(finalResult.total)}`,
+      `Descuentos aplicados: ${finalResult.chosen.map(x=>x.promo.name).join(", ")||"Ninguno"}`,
+      `Cupón: ${appliedCoupon||"No utilizado"}`,
+      `Ahorro: ${formatMoney(finalResult.discount)}`,
       "",
       "DATOS DEL CLIENTE",
       `Nombre: ${data.get("customerName")}`,
@@ -389,7 +484,7 @@
       `Localidad: ${data.get("city")}`,
       `Entrega: ${data.get("delivery")}`,
       `Dirección: ${data.get("address") || "A coordinar"}`,
-      `Forma de pago: ${data.get("payment")}`,
+      `Forma de pago: ${paymentMethod==="card"?"Tarjeta / Mercado Pago (3 cuotas)":paymentMethod==="transfer"?"Transferencia":"Efectivo"}`,
       `Observaciones: ${data.get("notes") || "Sin observaciones"}`,
       "",
       "Entiendo que el pedido queda pendiente de confirmación y pago."
@@ -415,6 +510,7 @@
         localStorage.removeItem(RECOVERY_STARTED_KEY);
       });
     cart = [];
+    appliedCoupon = "";
     saveCart();
     renderCart();
     form.reset();
@@ -423,6 +519,7 @@
 
   function start() {
     createInterface();
+    loadPromotions().then(renderCart);
     scanProducts();
     document.addEventListener("click", event => {
       const addButton = event.target.closest(".threee-add");
