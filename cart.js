@@ -408,22 +408,13 @@
         </div>
       </div>`).join("");
 
-    const cardTotal = calculatePromotion("card");
-    const transferTotal = calculatePromotion("transfer");
-    const cashTotal = calculatePromotion("cash");
     const payment = document.querySelector('#threee-checkout [name="payment"]')?.value || "";
     const selectedResult = payment ? calculatePromotion(payment) : null;
-    summaryEl.innerHTML = `
-      <div class="threee-total"><span>Total con tarjeta</span><span>${formatMoney(cardTotal.total)}</span></div>
-      <div class="threee-total"><span>Total por transferencia</span><span>${formatMoney(transferTotal.total)}</span></div>
-      <div class="threee-total"><span>Total en efectivo</span><span>${formatMoney(cashTotal.total)}</span></div>
-      ${selectedResult&&selectedResult.chosen.length?'<div class="threee-muted" style="color:#86efac">Beneficio aplicado: '+selectedResult.chosen.map(x=>escapeHtml(x.promo.name)).join(", ")+' · Ahorrás '+formatMoney(selectedResult.discount)+'</div>':""}
-      ${selectedResult&&selectedResult.couponMessage?'<div class="threee-muted" style="color:#c4b5fd">'+escapeHtml(selectedResult.couponMessage)+'</div>':""}
-      <div style="display:flex;gap:8px;margin:12px 0">
-        <input id="threee-coupon-code" aria-label="Código de descuento" placeholder="Código de cupón" value="${escapeHtml(appliedCoupon)}" style="min-width:0;flex:1;padding:11px;border-radius:9px;border:1px solid #51445e;background:#0f0c13;color:#fff">
-        <button type="button" id="threee-apply-coupon" class="threee-secondary">Aplicar</button>
-      </div>
-      <div class="threee-muted">Los beneficios dependen de las prendas, el importe mínimo y el medio de pago. Si una promoción no es acumulable, se aplica solo la opción permitida.</div>`;
+    const totalLabel = payment==="card" ? "Total con tarjeta · 3 cuotas sin interés" : payment==="transfer" ? "Total por transferencia" : payment==="cash" ? "Total en efectivo" : "";
+    summaryEl.innerHTML = (selectedResult ? '<div class="threee-total" style="font-size:19px;border-top:1px solid #51445e;margin-top:10px"><span>'+totalLabel+'</span><span>'+formatMoney(selectedResult.total)+'</span></div>' : '<div class="threee-muted" style="padding:12px 0">Elegí cómo querés pagar para ver el total final.</div>') +
+      (selectedResult&&selectedResult.chosen.length ? '<div class="threee-muted" style="color:#86efac">Beneficio aplicado: '+selectedResult.chosen.map(x=>escapeHtml(x.promo.name)).join(", ")+' · Ahorrás '+formatMoney(selectedResult.discount)+'</div>' : "") +
+      (selectedResult&&selectedResult.couponMessage ? '<div class="threee-muted" style="color:#c4b5fd">'+escapeHtml(selectedResult.couponMessage)+'</div>' : "") +
+      '<details><summary style="cursor:pointer;color:#c4b5fd;margin-top:12px;font-size:12px">Tengo un código de descuento</summary><div style="display:flex;gap:8px;margin:9px 0"><input id="threee-coupon-code" aria-label="Código de descuento" placeholder="Ingresá tu código" value="'+escapeHtml(appliedCoupon)+'" style="min-width:0;flex:1;padding:11px;border-radius:9px;border:1px solid #51445e;background:#0f0c13;color:#fff"><button type="button" id="threee-apply-coupon" class="threee-secondary">Aplicar</button></div></details><div class="threee-muted">Tu pedido se confirma por WhatsApp antes del pago.</div>';
     summaryEl.querySelector("#threee-apply-coupon")?.addEventListener("click",()=>{
       appliedCoupon=summaryEl.querySelector("#threee-coupon-code").value.trim().toUpperCase();
       renderCart();
