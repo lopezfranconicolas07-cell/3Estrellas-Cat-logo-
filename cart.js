@@ -190,7 +190,7 @@
     if (!item) return;
     if(delta>0 && Number(item.maxStock)>0 && item.quantity>=Number(item.maxStock)){alert("No hay más unidades disponibles de ese talle.");return;}
     item.quantity += delta;
-    if (item.quantity <= 0) cart = cart.filter(entry => entry.id !== id);
+    if (item.quantity <= 0) cart = cart.filter(entry => cartKey(entry) !== key);
     saveCart();
     renderCart();
   }
