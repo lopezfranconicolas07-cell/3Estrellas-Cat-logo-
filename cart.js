@@ -127,8 +127,10 @@
     const installmentText = cleanText(card.querySelector(".price:not(.transfer)")?.textContent);
     const transferText = cleanText(card.querySelector(".transfer")?.textContent)
       .replace(/por transferencia/i, "").trim();
-    const size = cleanText(card.querySelector(".size")?.textContent).replace(/^talle:\s*/i, "");
+    const size = cleanText(card.dataset.selectedSize || card.querySelector(".size")?.textContent).replace(/^talles?:\s*/i, "");
     const image = card.querySelector(".photo img")?.getAttribute("src") || "";
+    let sizeStock={};try{sizeStock=JSON.parse(card.dataset.sizeStock||"{}");}catch(_){sizeStock={};}
+    const maxStock=Math.max(0,Number(sizeStock[size])||0);
     const oldLink = card.querySelector('a[href*="wa.me"]');
     if (!whatsappNumber && oldLink) {
       const match = oldLink.href.match(/wa\.me\/(\d+)/);
@@ -136,7 +138,7 @@
     }
     return {
       id: String(card.dataset.productId || [name, size, transferText].join("|").toLowerCase()),
-      name, category, installmentText, transferText, size, image,
+      name, category, installmentText, transferText, size, image, sizeStock, maxStock,
       transferPrice: moneyNumber(transferText)
     };
   }
@@ -172,18 +174,20 @@
 
   function addProduct(card) {
     const product = getProductFromCard(card);
-    if (!product.name) return;
-    const existing = cart.find(item => item.id === product.id);
-    if (existing) existing.quantity += 1;
+    if (!product.name || !product.size || product.maxStock<1) { alert("Elegí un talle disponible."); return; }
+    const existing = cart.find(item => item.id === product.id && item.size === product.size);
+    if (existing) {if(existing.quantity>=product.maxStock){alert("No hay más unidades disponibles de ese talle.");return;}existing.quantity += 1;}
     else cart.push({ ...product, quantity: 1 });
     saveCart();
     renderCart();
     openCart();
   }
 
-  function changeQuantity(id, delta) {
-    const item = cart.find(entry => entry.id === id);
+  function cartKey(item){return String(item.id)+"::"+String(item.size||"");}
+  function changeQuantity(key, delta) {
+    const item = cart.find(entry => cartKey(entry) === key);
     if (!item) return;
+    if(delta>0 && Number(item.maxStock)>0 && item.quantity>=Number(item.maxStock)){alert("No hay más unidades disponibles de ese talle.");return;}
     item.quantity += delta;
     if (item.quantity <= 0) cart = cart.filter(entry => entry.id !== id);
     saveCart();
@@ -402,7 +406,7 @@
           <div class="threee-price-transfer">Transferencia o efectivo: <strong>${escapeHtml(item.transferText)}</strong></div>
           <div class="threee-muted">Talle: ${escapeHtml(item.size)}</div>
           <div class="threee-qty">
-            <button type="button" data-cart-action="minus" data-id="${escapeHtml(item.id)}">−</button>
+            <button type="button" data-cart-action="minus" data-id="${escapeHtml(cartKey(item))}>−</button>
             <span>${item.quantity}</span>
             <button type="button" data-cart-action="plus" data-id="${escapeHtml(item.id)}">+</button>
             <button type="button" data-cart-action="remove" data-id="${escapeHtml(item.id)}" style="margin-left:auto">Quitar</button>
