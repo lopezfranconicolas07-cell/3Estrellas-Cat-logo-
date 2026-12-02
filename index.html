@@ -353,6 +353,13 @@ catalogEl.addEventListener("click", event => {
   const cartAdd = event.target.closest(".threee-add");
   if (cartAdd) {
     const cartCard = cartAdd.closest(".product");
+    if (cartCard && !cartCard.dataset.selectedSize) {
+      event.preventDefault();
+      event.stopPropagation();
+      const product = products.find(item => String(item.id) === String(cartCard.dataset.productId));
+      openProductDetail(product, cartCard);
+      return;
+    }
     if (cartCard) trackProductEvent(cartCard.dataset.productId, "cart_add");
   }
   const trigger = event.target.closest("[data-open-product]");
