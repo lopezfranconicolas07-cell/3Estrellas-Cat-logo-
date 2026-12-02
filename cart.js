@@ -153,7 +153,7 @@
     const button = document.createElement("button");
     button.type = "button";
     button.className = "buy threee-add";
-    button.textContent = "Agregar al carrito";
+    button.textContent = "Elegir talle";
     button.setAttribute("data-product-id", product.id);
     oldLink.replaceWith(button);
     card.dataset.cartReady = "1";
@@ -174,6 +174,7 @@
 
   function addProduct(card) {
     const product = getProductFromCard(card);
+    delete card.dataset.selectedSize;
     if (!product.name || !product.size || product.maxStock<1) { alert("Elegí un talle disponible."); return; }
     const existing = cart.find(item => item.id === product.id && item.size === product.size);
     if (existing) {existing.maxStock=product.maxStock;if(existing.quantity>=product.maxStock){alert("No hay más unidades disponibles de ese talle.");return;}existing.quantity += 1;}
