@@ -307,13 +307,6 @@
     `;
     document.head.appendChild(style);
 
-    const promoStrip=document.createElement("section");
-    promoStrip.id="threee-promo-strip";
-    promoStrip.style.cssText="max-width:1100px;margin:14px auto;padding:0 16px";
-    promoStrip.innerHTML='<div style="background:#17131c;border:1px solid #3a3045;border-radius:8px;padding:13px 15px;color:#f5f3f7"><strong style="display:block;margin-bottom:7px">PROMOCIONES 3E ⭐</strong><div id="threee-promo-strip-items" style="display:grid;gap:6px;color:#d8d1e2;font-size:13px">Consultá las promociones disponibles en el carrito.</div></div>';
-    const catalogNode=document.querySelector("#catalog");
-    if(catalogNode)catalogNode.parentElement.insertBefore(promoStrip,catalogNode);
-
     const button = document.createElement("button");
     button.id = "threee-cart-button";
     button.type = "button";
