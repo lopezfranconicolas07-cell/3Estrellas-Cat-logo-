@@ -446,18 +446,7 @@ button{
     </div>
 
 
-    <label>
-
-      <input
-        id="stock"
-        type="checkbox"
-        checked
-        style="width:auto;margin-right:8px"
-      >
-
-      Disponible / hay stock
-
-    </label>
+    <input id="stock" type="checkbox" checked hidden>
 
 
     <div class="actions">
@@ -592,7 +581,7 @@ let editingSizeStock = {};
 function legacySizeStock(p){
   const raw=String(p?.size||"").trim();let labels=[];
   if(/únic|unico/i.test(raw))labels=["Talle Único"];
-  else labels=[...new Set((raw.match(/XXL|3XL|4XL|XL|S|M|L|38|40|42|44|\\d+/gi)||[]).map(x=>x.toUpperCase()))];
+  else labels=[...new Set((raw.match(/XXL|3XL|4XL|XL|S|M|L|38|40|42|44|\d+/gi)||[]).map(x=>x.toUpperCase()))];
   if(!labels.length)labels=["Talle Único"];
   return Object.fromEntries(labels.map(size=>[size,p?.stock===false?0:1]));
 }
