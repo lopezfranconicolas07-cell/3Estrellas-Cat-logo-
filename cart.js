@@ -176,7 +176,7 @@
     const product = getProductFromCard(card);
     if (!product.name || !product.size || product.maxStock<1) { alert("Elegí un talle disponible."); return; }
     const existing = cart.find(item => item.id === product.id && item.size === product.size);
-    if (existing) {if(existing.quantity>=product.maxStock){alert("No hay más unidades disponibles de ese talle.");return;}existing.quantity += 1;}
+    if (existing) {existing.maxStock=product.maxStock;if(existing.quantity>=product.maxStock){alert("No hay más unidades disponibles de ese talle.");return;}existing.quantity += 1;}
     else cart.push({ ...product, quantity: 1 });
     saveCart();
     renderCart();
@@ -406,10 +406,10 @@
           <div class="threee-price-transfer">Transferencia o efectivo: <strong>${escapeHtml(item.transferText)}</strong></div>
           <div class="threee-muted">Talle: ${escapeHtml(item.size)}</div>
           <div class="threee-qty">
-            <button type="button" data-cart-action="minus" data-id="${escapeHtml(cartKey(item))}>−</button>
+            <button type="button" data-cart-action="minus" data-id="${escapeHtml(cartKey(item))}">−</button>
             <span>${item.quantity}</span>
-            <button type="button" data-cart-action="plus" data-id="${escapeHtml(item.id)}">+</button>
-            <button type="button" data-cart-action="remove" data-id="${escapeHtml(item.id)}" style="margin-left:auto">Quitar</button>
+            <button type="button" data-cart-action="plus" data-id="${escapeHtml(cartKey(item))}">+</button>
+            <button type="button" data-cart-action="remove" data-id="${escapeHtml(cartKey(item))}" style="margin-left:auto">Quitar</button>
           </div>
         </div>
       </div>`).join("");
@@ -442,7 +442,7 @@
         if (action === "plus") changeQuantity(id, 1);
         if (action === "minus") changeQuantity(id, -1);
         if (action === "remove") {
-          cart = cart.filter(item => item.id !== id);
+          cart = cart.filter(item => cartKey(item) !== id);
           saveCart();
           renderCart();
         }
