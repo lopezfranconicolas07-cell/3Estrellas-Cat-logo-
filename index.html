@@ -285,7 +285,6 @@ function render() {
   catalogEl.innerHTML = filtered.map(product => `
     <article class="product" data-product-id="${escapeHTML(product.id)}" data-size-stock="${escapeHTML(JSON.stringify(product.size_stock||{}))}">
       <button class="photo" type="button" data-open-product aria-label="Ver detalle de ${escapeHTML(product.name)}">
-        <span class="promo-badges">${getProductBadges(product)}</span>
         ${product.image ? `<img src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}" loading="lazy" onerror="this.parentElement.textContent='Foto no disponible';">` : "FOTO DEL PRODUCTO"}
       </button>
       <div class="info">
@@ -294,7 +293,7 @@ function render() {
         <div class="price">${escapeHTML(product.installments)}</div>
         <div class="price transfer">${escapeHTML(product.transferPrice ?? product.transfer_price ?? "")} <small>por transferencia</small></div>
         <div class="size">Talles: ${escapeHTML(availableSizeEntries(product).map(([s])=>s).join(" · ")||"Sin stock")}</div>
-        <div class="stock ${stockTotal(product)>0 ? "" : "unavailable"}">${stockTotal(product)>0 ? "● Disponible · "+stockTotal(product)+" unidades" : "● Sin stock"}</div>
+        <div class="stock ${stockTotal(product)>0 ? "" : "unavailable"}">${stockTotal(product)>0 ? "● Disponible" : "● Sin stock"}</div>
         ${product.stock ? `<a href="${whatsappLink(product)}" target="_blank" rel="noopener noreferrer"><button class="buy" type="button">Consultar por WhatsApp</button></a>` : ""}
         <button class="detail-button" type="button" data-open-product>VER FICHA DEL PRODUCTO</button>
       </div>
@@ -317,7 +316,7 @@ function openProductDetail(product, card) {
   document.querySelector("#threee-product-transfer").innerHTML = `${escapeHTML(product.transferPrice ?? product.transfer_price ?? "")} <small>por transferencia</small>`;
   const sizeSelect=document.querySelector("#threee-size-choice");
   const sizes=availableSizeEntries(product);
-  sizeSelect.innerHTML='<option value="">Seleccioná un talle</option>'+sizes.map(([size,qty])=>`<option value="${escapeHTML(size)}">${escapeHTML(size)} · ${Number(qty)} disponible(s)</option>`).join("");
+  sizeSelect.innerHTML='<option value="">Seleccioná un talle</option>'+sizes.map(([size])=>`<option value="${escapeHTML(size)}">${escapeHTML(size)}</option>`).join("");
   sizeSelect.disabled=!sizes.length;
   const stock = document.querySelector("#threee-product-stock");
   stock.textContent = sizes.length ? "● Disponible por talle" : "● Sin stock";
@@ -424,7 +423,7 @@ async function loadProductsFromSupabase() {
 
 renderFilters();
 loadProductsFromSupabase();
-loadCatalogPromotions();
+
 </script>
 
 <script src="cart.js?v=20261129-3" defer></script>
