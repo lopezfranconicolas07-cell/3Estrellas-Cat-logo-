@@ -68,6 +68,8 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 15px;bor
 #threee-product-transfer{font-size:16px;color:#c4b5fd;margin-top:5px}
 #threee-product-transfer small{color:#aaa2b2;font-size:11px}
 #threee-product-size{margin-top:17px;padding:12px;border:1px solid #343044;border-radius:4px;color:#ddd}
+#threee-product-size label{display:block;font-size:12px;color:#b7b7cc;margin-bottom:8px}
+#threee-size-choice{width:100%;padding:13px;border-radius:5px;border:1px solid #55506d;background:#09090f;color:#fff;font-size:15px}
 #threee-product-stock{font-size:12px;margin:14px 0;color:#86efac}
 #threee-product-stock.unavailable{color:#fca5a5}
 #threee-product-description{color:#b7b7cc;font-size:13px;line-height:1.6;margin:14px 0}
@@ -163,7 +165,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 15px;bor
       <h2 id="threee-product-name"></h2>
       <div id="threee-product-price"></div>
       <div id="threee-product-transfer"></div>
-      <div id="threee-product-size"></div>
+      <div id="threee-product-size"><label for="threee-size-choice">Elegí tu talle</label><select id="threee-size-choice"></select></div>
       <div id="threee-product-stock"></div>
       <p id="threee-product-description">Una prenda seleccionada por 3Estrellas. Consultanos si necesitás más información sobre el calce o los detalles.</p>
       <div id="threee-product-actions"></div>
@@ -209,8 +211,9 @@ function escapeHTML(value) {
 
 function whatsappLink(product) {
   const transferPrice = product.transferPrice ?? product.transfer_price ?? "";
+  const chosenSize=product._selectedSize||product.size||"Consultar";
   const message = encodeURIComponent(
-    `Hola 3Estrellas! Quiero consultar por ${product.name}. Precio: ${product.installments} o ${transferPrice} por transferencia. Talle: ${product.size}. ¿Sigue disponible?`
+    `Hola 3Estrellas! Quiero consultar por ${product.name}. Precio: ${product.installments} o ${transferPrice} por transferencia. Talle: ${chosenSize}. ¿Sigue disponible?`
   );
   return `https://wa.me/${WHATSAPP}?text=${message}`;
 }
@@ -270,6 +273,8 @@ async function loadCatalogPromotions() {
   }
 }
 
+function stockTotal(product){return Object.values(product.size_stock||{}).reduce((n,q)=>n+Math.max(0,Number(q)||0),0);}
+function availableSizeEntries(product){return Object.entries(product.size_stock||{}).filter(([,q])=>Number(q)>0);}
 function render() {
   const filtered = products.filter(product => {
     const matchesCategory = selected === "Todos" || product.category === selected;
@@ -278,7 +283,7 @@ function render() {
   });
 
   catalogEl.innerHTML = filtered.map(product => `
-    <article class="product" data-product-id="${escapeHTML(product.id)}">
+    <article class="product" data-product-id="${escapeHTML(product.id)}" data-size-stock="${escapeHTML(JSON.stringify(product.size_stock||{}))}">
       <button class="photo" type="button" data-open-product aria-label="Ver detalle de ${escapeHTML(product.name)}">
         <span class="promo-badges">${getProductBadges(product)}</span>
         ${product.image ? `<img src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}" loading="lazy" onerror="this.parentElement.textContent='Foto no disponible';">` : "FOTO DEL PRODUCTO"}
@@ -288,8 +293,8 @@ function render() {
         <div class="name">${escapeHTML(product.name)}</div>
         <div class="price">${escapeHTML(product.installments)}</div>
         <div class="price transfer">${escapeHTML(product.transferPrice ?? product.transfer_price ?? "")} <small>por transferencia</small></div>
-        <div class="size">Talle: ${escapeHTML(product.size)}</div>
-        <div class="stock ${product.stock ? "" : "unavailable"}">${product.stock ? "● Disponible" : "● Sin stock"}</div>
+        <div class="size">Talles: ${escapeHTML(availableSizeEntries(product).map(([s])=>s).join(" · ")||"Sin stock")}</div>
+        <div class="stock ${stockTotal(product)>0 ? "" : "unavailable"}">${stockTotal(product)>0 ? "● Disponible · "+stockTotal(product)+" unidades" : "● Sin stock"}</div>
         ${product.stock ? `<a href="${whatsappLink(product)}" target="_blank" rel="noopener noreferrer"><button class="buy" type="button">Consultar por WhatsApp</button></a>` : ""}
         <button class="detail-button" type="button" data-open-product>VER FICHA DEL PRODUCTO</button>
       </div>
@@ -310,20 +315,24 @@ function openProductDetail(product, card) {
   document.querySelector("#threee-product-name").textContent = product.name || "Producto";
   document.querySelector("#threee-product-price").textContent = product.installments || "";
   document.querySelector("#threee-product-transfer").innerHTML = `${escapeHTML(product.transferPrice ?? product.transfer_price ?? "")} <small>por transferencia</small>`;
-  document.querySelector("#threee-product-size").textContent = `Talle: ${product.size || "Consultar"}`;
+  const sizeSelect=document.querySelector("#threee-size-choice");
+  const sizes=availableSizeEntries(product);
+  sizeSelect.innerHTML=sizes.map(([size,qty])=>`<option value="${escapeHTML(size)}">${escapeHTML(size)} · ${Number(qty)} disponible(s)</option>`).join("");
+  sizeSelect.disabled=!sizes.length;
   const stock = document.querySelector("#threee-product-stock");
-  stock.textContent = product.stock ? "● Disponible" : "● Sin stock";
-  stock.classList.toggle("unavailable", !product.stock);
+  stock.textContent = sizes.length ? "● Disponible por talle" : "● Sin stock";
+  stock.classList.toggle("unavailable", !sizes.length);
   const actions = document.querySelector("#threee-product-actions");
   actions.dataset.productId = product.id;
-  actions.innerHTML = product.stock
+  actions.innerHTML = sizes.length
     ? '<button id="threee-product-add" type="button">AGREGAR AL CARRITO</button><a id="threee-product-whatsapp" target="_blank" rel="noopener noreferrer">CONSULTAR POR WHATSAPP</a>'
     : '<a id="threee-product-whatsapp" target="_blank" rel="noopener noreferrer">CONSULTAR DISPONIBILIDAD</a>';
   const whatsapp = document.querySelector("#threee-product-whatsapp");
-  whatsapp.href = whatsappLink(product);
+  const updateWhatsapp=()=>{product._selectedSize=sizeSelect.value;whatsapp.href=whatsappLink(product);};
+  sizeSelect.addEventListener("change",updateWhatsapp);updateWhatsapp();
   document.querySelector("#threee-product-add")?.addEventListener("click", () => {
     const addButton = card?.querySelector(".threee-add");
-    if (addButton) addButton.click();
+    if (addButton && sizeSelect.value) {card.dataset.selectedSize=sizeSelect.value;addButton.click();}
     closeProductDetail();
   });
   modal.classList.add("open");
@@ -382,7 +391,7 @@ document.querySelector("#search").addEventListener("input", event => {
 
 async function loadProductsFromSupabase() {
   try {
-    const response = await fetch(`${SUPABASE_URL}/rest/v1/products?select=id,name,category,installments,transfer_price,size,stock,image&order=created_at.asc`, {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/products?select=id,name,category,installments,transfer_price,size,size_stock,stock,image&order=created_at.asc`, {
       headers: {
         apikey: SUPABASE_PUBLISHABLE_KEY,
         Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
@@ -394,7 +403,7 @@ async function loadProductsFromSupabase() {
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error("Respuesta inválida");
 
-    products = data.map(p => ({...p, transferPrice:p.transfer_price ?? ""}));
+    products = data.map(p => {const size_stock=p.size_stock&&Object.keys(p.size_stock).length?p.size_stock:{};return {...p,size_stock,stock:Object.values(size_stock).some(q=>Number(q)>0),transferPrice:p.transfer_price ?? ""};});
     categories = ["Todos", ...new Set(products.map(p => p.category).filter(Boolean))];
 
     renderFilters();
