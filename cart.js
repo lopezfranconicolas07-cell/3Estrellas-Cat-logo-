@@ -336,7 +336,7 @@
               <option>Coordinar punto de encuentro</option>
             </select>
           </label>
-          <label class="threee-field">Dirección (si corresponde)<input name="address" autocomplete="street-address"></label>
+          <label class="threee-field threee-address-field" hidden>Dirección para el envío *<input name="address" autocomplete="street-address"></label>
           <label class="threee-field">Forma de pago *
             <select name="payment" required>
               <option value="">Elegí cómo querés pagar</option>
@@ -366,6 +366,15 @@
     document.querySelector("#threee-continue").addEventListener("click", closeCart);
     document.querySelector("#threee-checkout").addEventListener("submit", submitOrder);
     document.querySelector("#threee-checkout [name=\"payment\"]").addEventListener("change",renderCart);
+    const deliverySelect=document.querySelector("#threee-checkout [name=\"delivery\"]");
+    deliverySelect.addEventListener("change",()=>{
+      const addressField=document.querySelector(".threee-address-field");
+      const addressInput=addressField.querySelector("input");
+      const needsAddress=deliverySelect.value==="Envío a domicilio";
+      addressField.hidden=!needsAddress;
+      addressInput.required=needsAddress;
+      if(!needsAddress)addressInput.value="";
+    });
     updateCartBadge();
     renderCart();
   }
