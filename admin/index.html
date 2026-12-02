@@ -255,6 +255,11 @@ button{
 @media(max-width:600px){.admin-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-nav button{min-height:46px}}
 
 .analytics-count small{display:block;color:var(--muted);font-size:10px;font-weight:400}
+.size-stock-editor{display:grid;gap:8px;margin:8px 0}
+.size-stock-row{display:grid;grid-template-columns:1fr 110px auto;gap:8px;align-items:center;background:#100e14;border:1px solid var(--line);border-radius:10px;padding:9px}
+.size-stock-row strong{font-size:14px}.size-stock-row input{padding:9px}.size-stock-row button{padding:8px 11px}
+.size-stock-add{display:grid;grid-template-columns:1fr auto;gap:8px}
+@media(max-width:520px){.size-stock-row{grid-template-columns:1fr 85px auto}.size-stock-add{grid-template-columns:1fr auto}}
 @media(max-width:520px){.analytics-grid{gap:7px}.metric{padding:10px 8px}.metric strong{font-size:20px}.metric span{font-size:10px}}
 </style>
 </head>
@@ -418,22 +423,16 @@ button{
     </div>
 
 
+    <input id="size" type="hidden">
+    <label>Talles y cantidades disponibles</label>
+    <div id="sizeStockEditor" class="size-stock-editor"></div>
+    <div class="size-stock-add">
+      <select id="newSizeOption"><option value="">Agregar talle…</option><option>Talle Único</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>38</option><option>40</option><option>42</option><option>44</option></select>
+      <button type="button" id="addSizeOption">Agregar</button>
+    </div>
+    <p class="note">Cada talle nuevo comienza con 1 unidad. Podés cambiar la cantidad o quitarlo.</p>
     <div class="row">
-
       <div>
-
-        <label>Talle</label>
-
-        <input
-          id="size"
-          placeholder="M / L / XL"
-        >
-
-      </div>
-
-
-      <div>
-
         <label>URL de la foto (Postimages)</label>
 
         <input
@@ -589,6 +588,24 @@ const $ =
 
 let products = [];
 let currentAdminTab = "analytics";
+let editingSizeStock = {};
+function legacySizeStock(p){
+  const raw=String(p?.size||"").trim();let labels=[];
+  if(/únic|unico/i.test(raw))labels=["Talle Único"];
+  else labels=[...new Set((raw.match(/XXL|3XL|4XL|XL|S|M|L|38|40|42|44|\\d+/gi)||[]).map(x=>x.toUpperCase()))];
+  if(!labels.length)labels=["Talle Único"];
+  return Object.fromEntries(labels.map(size=>[size,p?.stock===false?0:1]));
+}
+function renderSizeStockEditor(value){
+  editingSizeStock={...(value||{})};const host=$("sizeStockEditor");if(!host)return;
+  const entries=Object.entries(editingSizeStock);
+  host.innerHTML=entries.length?entries.map(([size,qty])=>`<div class="size-stock-row"><strong>${esc(size)}</strong><input type="number" min="0" step="1" value="${Math.max(0,Number(qty)||0)}" data-size-qty="${esc(size)}" aria-label="Cantidad talle ${esc(size)}"><button type="button" class="danger" data-remove-size="${esc(size)}">Quitar</button></div>`).join(""):'<div class="muted">Todavía no agregaste talles.</div>';
+  $("size").value=entries.map(([size])=>size).join(" / ");
+}
+$("addSizeOption").addEventListener("click",()=>{const select=$("newSizeOption"),size=select.value;if(!size)return;if(!(size in editingSizeStock))editingSizeStock[size]=1;select.value="";renderSizeStockEditor(editingSizeStock);});
+$("sizeStockEditor").addEventListener("input",event=>{const input=event.target.closest("[data-size-qty]");if(!input)return;editingSizeStock[input.dataset.sizeQty]=Math.max(0,Math.floor(Number(input.value)||0));$("size").value=Object.keys(editingSizeStock).join(" / ");});
+$("sizeStockEditor").addEventListener("click",event=>{const button=event.target.closest("[data-remove-size]");if(!button)return;delete editingSizeStock[button.dataset.removeSize];renderSizeStockEditor(editingSizeStock);});
+function collectSizeStock(){const result={};$("sizeStockEditor").querySelectorAll("[data-size-qty]").forEach(input=>result[input.dataset.sizeQty]=Math.max(0,Math.floor(Number(input.value)||0)));return result;}
 
 function switchAdminTab(tab){
   if(tab === "edit" && !$("productId").value) return;
@@ -700,7 +717,7 @@ function renderList(){
               ${esc(p.transfer_price || "")}
               ·
               Talle
-              ${esc(p.size || "")}
+              ${esc(Object.entries(p.size_stock||legacySizeStock(p)).map(([s,q])=>s+" ("+q+")").join(" · "))}
 
             </div>
 
@@ -784,6 +801,7 @@ function reset(){
 
 
   $("stock").checked = true;
+  renderSizeStockEditor({});
 
 
   $("formTitle").textContent =
@@ -839,8 +857,7 @@ window.editProduct = id => {
     p.transfer_price || "";
 
 
-  $("size").value =
-    p.size || "";
+  renderSizeStockEditor(p.size_stock && Object.keys(p.size_stock).length ? p.size_stock : legacySizeStock(p));
 
 
   $("imageUrl").value =
@@ -1011,13 +1028,9 @@ async () => {
         .value
         .trim(),
 
-    size:
-      $("size")
-        .value
-        .trim(),
-
-    stock:
-      $("stock").checked
+    size_stock: collectSizeStock(),
+    size: Object.keys(collectSizeStock()).join(" / "),
+    stock: Object.values(collectSizeStock()).some(q=>Number(q)>0)
 
   };
 
