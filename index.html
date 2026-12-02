@@ -317,7 +317,7 @@ function openProductDetail(product, card) {
   document.querySelector("#threee-product-transfer").innerHTML = `${escapeHTML(product.transferPrice ?? product.transfer_price ?? "")} <small>por transferencia</small>`;
   const sizeSelect=document.querySelector("#threee-size-choice");
   const sizes=availableSizeEntries(product);
-  sizeSelect.innerHTML=sizes.map(([size,qty])=>`<option value="${escapeHTML(size)}">${escapeHTML(size)} · ${Number(qty)} disponible(s)</option>`).join("");
+  sizeSelect.innerHTML='<option value="">Seleccioná un talle</option>'+sizes.map(([size,qty])=>`<option value="${escapeHTML(size)}">${escapeHTML(size)} · ${Number(qty)} disponible(s)</option>`).join("");
   sizeSelect.disabled=!sizes.length;
   const stock = document.querySelector("#threee-product-stock");
   stock.textContent = sizes.length ? "● Disponible por talle" : "● Sin stock";
@@ -328,9 +328,10 @@ function openProductDetail(product, card) {
     ? '<button id="threee-product-add" type="button">AGREGAR AL CARRITO</button><a id="threee-product-whatsapp" target="_blank" rel="noopener noreferrer">CONSULTAR POR WHATSAPP</a>'
     : '<a id="threee-product-whatsapp" target="_blank" rel="noopener noreferrer">CONSULTAR DISPONIBILIDAD</a>';
   const whatsapp = document.querySelector("#threee-product-whatsapp");
-  const updateWhatsapp=()=>{product._selectedSize=sizeSelect.value;whatsapp.href=whatsappLink(product);};
+  const addProductButton=document.querySelector("#threee-product-add");
+  const updateWhatsapp=()=>{product._selectedSize=sizeSelect.value;whatsapp.href=whatsappLink(product);if(addProductButton)addProductButton.disabled=!sizeSelect.value;};
   sizeSelect.addEventListener("change",updateWhatsapp);updateWhatsapp();
-  document.querySelector("#threee-product-add")?.addEventListener("click", () => {
+  addProductButton?.addEventListener("click", () => {
     const addButton = card?.querySelector(".threee-add");
     if (addButton && sizeSelect.value) {card.dataset.selectedSize=sizeSelect.value;addButton.click();}
     closeProductDetail();
