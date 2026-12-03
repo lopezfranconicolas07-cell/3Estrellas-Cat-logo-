@@ -201,6 +201,19 @@ function escapeHTML(value) {
   })[char]);
 }
 
+function productSlug(product) {
+  const name = String(product.name || 'prenda').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return name || 'prenda';
+}
+function productUrl(product) {
+  return location.origin + '/producto/' + productSlug(product) + '-' + encodeURIComponent(product.id);
+}
+function productFromCurrentUrl() {
+  const match = location.pathname.match(/^\\/producto\\/(.+)$/i);
+  if (!match) return null;
+  return products.find(item => decodeURIComponent(match[1]).endsWith('-' + String(item.id))) || null;
+}
+
 function whatsappLink(product) {
   const transferPrice = product.transferPrice ?? product.transfer_price ?? "";
   const chosenSize=product._selectedSize||product.size||"Consultar";
@@ -268,7 +281,7 @@ function openProductDetail(product, card) {
   const actions = document.querySelector("#threee-product-actions");
   actions.dataset.productId = product.id;
   actions.innerHTML = sizes.length
-    ? '<button id="threee-product-add" type="button">AGREGAR AL CARRITO</button><a id="threee-product-whatsapp" target="_blank" rel="noopener noreferrer">CONSULTAR POR WHATSAPP</a>'
+    ? '<button id="threee-product-add" type="button">AGREGAR AL CARRITO</button><a id="threee-product-whatsapp" target="_blank" rel="noopener noreferrer">CONSULTAR POR WHATSAPP</a><button id="threee-product-share" type="button">COMPARTIR PRENDA</button>'
     : '<a id="threee-product-whatsapp" target="_blank" rel="noopener noreferrer">CONSULTAR DISPONIBILIDAD</a>';
   const whatsapp = document.querySelector("#threee-product-whatsapp");
   const addProductButton=document.querySelector("#threee-product-add");
@@ -314,11 +327,29 @@ catalogEl.addEventListener("click", event => {
 });
 
 document.querySelector("#threee-product-close").addEventListener("click", closeProductDetail);
-document.querySelector("#threee-product-actions").addEventListener("click", event => {
-  if (!event.target.closest("#threee-product-whatsapp")) return;
+document.querySelector("#threee-product-actions").addEventListener("click", async event => {
   const productId = document.querySelector("#threee-product-actions").dataset.productId;
   const product = products.find(item => String(item.id) === String(productId));
-  if (product) trackProductEvent(product.id, "whatsapp_click");
+  if (event.target.closest("#threee-product-whatsapp")) {
+    if (product) trackProductEvent(product.id, "whatsapp_click");
+    return;
+  }
+  if (event.target.closest("#threee-product-share") && product) {
+    const url = productUrl(product);
+    const shareData = { title: product.name + " | 3Estrellas", text: "Mirá esta prenda de 3Estrellas:", url: url };
+    try {
+      if (navigator.share) await navigator.share(shareData);
+      else if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+        event.target.textContent = "¡LINK COPIADO!";
+        setTimeout(() => { event.target.textContent = "COMPARTIR PRENDA"; }, 1800);
+      } else {
+        window.prompt("Copiá el enlace de esta prenda:", url);
+      }
+    } catch (error) {
+      if (error && error.name !== "AbortError") window.prompt("Copiá el enlace de esta prenda:", url);
+    }
+  }
 });
 document.querySelector("#threee-product-modal").addEventListener("click", event => {
   if (event.target.id === "threee-product-modal") closeProductDetail();
@@ -359,6 +390,8 @@ async function loadProductsFromSupabase() {
 
     renderFilters();
     render();
+    const directProduct = productFromCurrentUrl();
+    if (directProduct) openProductDetail(directProduct, null);
   } catch (error) {
     console.error("No se pudo cargar el catálogo desde Supabase.", error);
     catalogEl.innerHTML = '<div class="empty">No pudimos cargar los productos. Volvé a intentarlo en unos instantes.</div>';
