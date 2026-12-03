@@ -382,7 +382,7 @@
       if(!recoveryConsent.checked||!cart.length)return;
       const customerName=cleanText(recoveryForm.elements.customerName.value);
       const customerPhone=cleanText(recoveryForm.elements.customerPhone.value);
-      if(customerPhone.replace(/\\D/g,"").length<8)return;
+      if(customerPhone.replace(/\D/g,"").length<8)return;
       trackRecovery("checkout_started",{contact_opt_in:true,customer_name:customerName,customer_phone:customerPhone});
     };
     recoveryForm.elements.customerName.addEventListener("blur",saveRecoveryContact);
