@@ -6,7 +6,7 @@
 
   const STORAGE_KEY = "3e_cart_v1";
   let cart = loadCart();
-  let whatsappNumber = "";
+  let whatsappNumber = window.THREEE_WHATSAPP || "";
   let activePromotions = [];
   let appliedCoupon = "";
 
@@ -132,11 +132,6 @@
     const image = card.querySelector(".photo img")?.getAttribute("src") || "";
     let sizeStock={};try{sizeStock=JSON.parse(card.dataset.sizeStock||"{}");}catch(_){sizeStock={};}
     const maxStock=Math.max(0,Number(sizeStock[size])||0);
-    const oldLink = card.querySelector('a[href*="wa.me"]');
-    if (!whatsappNumber && oldLink) {
-      const match = oldLink.href.match(/wa\.me\/(\d+)/);
-      if (match) whatsappNumber = match[1];
-    }
     return {
       id: String(card.dataset.productId || [name, size, transferText].join("|").toLowerCase()),
       name, category, installmentText, transferText, size, image, sizeStock, maxStock,
@@ -146,17 +141,17 @@
 
   function addButtonToCard(card) {
     if (!card || card.dataset.cartReady === "1") return;
-    const oldLink = card.querySelector('a[href*="wa.me"]');
-    if (!oldLink) return; // Los productos sin stock no tienen botón.
     const product = getProductFromCard(card);
-    if (!product.name) return;
+    if (!product.name || !Object.values(product.sizeStock).some(quantity => Number(quantity) > 0)) return;
 
     const button = document.createElement("button");
     button.type = "button";
     button.className = "buy threee-add";
     button.textContent = "Elegir talle";
     button.setAttribute("data-product-id", product.id);
-    oldLink.replaceWith(button);
+    const stockLabel = card.querySelector(".stock");
+    if (stockLabel) stockLabel.insertAdjacentElement("afterend", button);
+    else card.querySelector(".info")?.appendChild(button);
     card.dataset.cartReady = "1";
   }
 
@@ -512,7 +507,7 @@
       "Entiendo que el pedido queda pendiente de confirmación y pago."
     ].join("\n");
 
-    // Se recupera el número de WhatsApp del enlace original del catálogo.
+    // El número oficial de 3Estrellas se comparte desde la configuración del catálogo.
     if (!whatsappNumber) {
       const existing = document.querySelector('.product a[href*="wa.me"]');
       const match = existing?.href.match(/wa\.me\/(\d+)/);
