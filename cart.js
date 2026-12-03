@@ -328,6 +328,7 @@
           <h3 style="margin:18px 0 4px">Datos para coordinar la entrega</h3>
           <label class="threee-field">Nombre y apellido *<input name="customerName" required autocomplete="name"></label>
           <label class="threee-field">Tu WhatsApp *<input name="customerPhone" required type="tel" autocomplete="tel" placeholder="Ej. 261 123 4567"></label>
+          <p class="threee-muted" style="margin:-8px 0 12px;line-height:1.45">Al ingresar tu WhatsApp, autorizás a 3Estrellas a enviarte un único mensaje si dejás este pedido pendiente, solo para ayudarte a completarlo. No enviaremos promociones.</p>
           <label class="threee-field">Localidad *<input name="city" required placeholder="Ej. La Paz, Mendoza"></label>
           <label class="threee-field">Entrega
             <select name="delivery" required>
@@ -348,10 +349,6 @@
           </label>
           <label class="threee-field">Observaciones<textarea name="notes" placeholder="Talles, horarios u otra información..."></textarea></label>
           <div id="threee-cart-summary" style="margin-top:18px;padding-top:12px;border-top:1px solid #3a3045"></div>
-          <label class="threee-field" style="display:flex;gap:9px;align-items:flex-start;line-height:1.4">
-            <input name="recoveryConsent" type="checkbox" style="width:auto;margin:2px 0 0;flex:0 0 auto">
-            <span>Acepto que 3Estrellas me contacte por WhatsApp si no termino este pedido, únicamente para ayudarme a completarlo. Es opcional.</span>
-          </label>
           <div class="threee-actions">
             <button type="button" id="threee-continue" class="threee-secondary">Seguir comprando</button>
             <button type="submit" class="threee-primary">Enviar pedido por WhatsApp</button>
@@ -377,21 +374,26 @@
       if(!needsAddress)addressInput.value="";
     });
     const recoveryForm=document.querySelector("#threee-checkout");
-    const recoveryConsent=recoveryForm.elements.recoveryConsent;
+    let recoverySaveTimer=null;
+    let lastSavedRecoveryContact="";
     const saveRecoveryContact=()=>{
-      if(!recoveryConsent.checked||!cart.length)return;
+      clearTimeout(recoverySaveTimer);
+      if(!cart.length)return;
       const customerName=cleanText(recoveryForm.elements.customerName.value);
       const customerPhone=cleanText(recoveryForm.elements.customerPhone.value);
       if(customerPhone.replace(/\D/g,"").length<8)return;
-      trackRecovery("checkout_started",{contact_opt_in:true,customer_name:customerName,customer_phone:customerPhone});
+      const signature=customerName+"|"+customerPhone.replace(/\D/g,"");
+      recoverySaveTimer=setTimeout(()=>{
+        if(signature===lastSavedRecoveryContact)return;
+        lastSavedRecoveryContact=signature;
+        trackRecovery("checkout_started",{contact_opt_in:true,customer_name:customerName,customer_phone:customerPhone});
+      },450);
     };
+    recoveryForm.elements.customerName.addEventListener("input",saveRecoveryContact);
     recoveryForm.elements.customerName.addEventListener("blur",saveRecoveryContact);
+    recoveryForm.elements.customerPhone.addEventListener("input",saveRecoveryContact);
     recoveryForm.elements.customerPhone.addEventListener("blur",saveRecoveryContact);
     recoveryForm.elements.customerPhone.addEventListener("change",saveRecoveryContact);
-    recoveryConsent.addEventListener("change",()=>{
-      if(recoveryConsent.checked) saveRecoveryContact();
-      else if(cart.length) trackRecovery("checkout_started",{contact_opt_in:false});
-    });
     updateCartBadge();
     renderCart();
   }
@@ -481,9 +483,8 @@
       return `• ${item.quantity} x ${item.name} | Talle: ${item.size}\n  Tarjeta: ${formatMoney(payment.cardTotal)} (${payment.count} cuotas de ${formatMoney(payment.perInstallment)})\n  Transferencia o efectivo: ${item.transferText}`;
     }).join("\n");
 
-    const consent = form.elements.recoveryConsent?.checked === true;
     const recoveryContact = {
-      contact_opt_in: consent,
+      contact_opt_in: true,
       customer_name: String(data.get("customerName") || ""),
       customer_phone: String(data.get("customerPhone") || "")
     };
