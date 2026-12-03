@@ -202,14 +202,14 @@ function escapeHTML(value) {
 }
 
 function productSlug(product) {
-  const name = String(product.name || 'prenda').normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const name = String(product.name || 'prenda').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   return name || 'prenda';
 }
 function productUrl(product) {
   return location.origin + '/producto/' + productSlug(product) + '-' + encodeURIComponent(product.id);
 }
 function productFromCurrentUrl() {
-  const match = location.pathname.match(/^\\/producto\\/(.+)$/i);
+  const match = location.pathname.match(/^\/producto\/(.+)$/i);
   if (!match) return null;
   return products.find(item => decodeURIComponent(match[1]).endsWith('-' + String(item.id))) || null;
 }
