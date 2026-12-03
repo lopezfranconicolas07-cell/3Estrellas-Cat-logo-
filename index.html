@@ -253,7 +253,6 @@ function render() {
         <div class="price transfer">${escapeHTML(product.transferPrice ?? product.transfer_price ?? "")} <small>por transferencia</small></div>
         <div class="size">Talles: ${escapeHTML(availableSizeEntries(product).map(([s])=>s).join(" · ")||"Sin stock")}</div>
         <div class="stock ${stockTotal(product)>0 ? "" : "unavailable"}">${stockTotal(product)>0 ? "● Disponible" : "● Sin stock"}</div>
-        ${product.stock ? `<a href="${whatsappLink(product)}" target="_blank" rel="noopener noreferrer"><button class="buy" type="button">Consultar por WhatsApp</button></a>` : ""}
         <button class="detail-button" type="button" data-open-product>VER FICHA DEL PRODUCTO</button>
       </div>
     </article>
@@ -283,12 +282,11 @@ function openProductDetail(product, card) {
   const actions = document.querySelector("#threee-product-actions");
   actions.dataset.productId = product.id;
   actions.innerHTML = sizes.length
-    ? '<button id="threee-product-add" type="button">AGREGAR AL CARRITO</button><a id="threee-product-whatsapp" target="_blank" rel="noopener noreferrer">CONSULTAR POR WHATSAPP</a><button id="threee-product-share" type="button">COMPARTIR PRENDA</button>'
-    : '<a id="threee-product-whatsapp" target="_blank" rel="noopener noreferrer">CONSULTAR DISPONIBILIDAD</a>';
-  const whatsapp = document.querySelector("#threee-product-whatsapp");
+    ? '<button id="threee-product-add" type="button">AGREGAR AL CARRITO</button><button id="threee-product-share" type="button">COMPARTIR PRENDA</button>'
+    : '<span class="threee-muted">SIN STOCK DISPONIBLE</span>';
   const addProductButton=document.querySelector("#threee-product-add");
-  const updateWhatsapp=()=>{product._selectedSize=sizeSelect.value;whatsapp.href=whatsappLink(product);if(addProductButton)addProductButton.disabled=!sizeSelect.value;};
-  sizeSelect.addEventListener("change",updateWhatsapp);updateWhatsapp();
+  const updateSize=()=>{product._selectedSize=sizeSelect.value;if(addProductButton)addProductButton.disabled=!sizeSelect.value;};
+  sizeSelect.addEventListener("change",updateSize);updateSize();
   addProductButton?.addEventListener("click", () => {
     const addButton = card?.querySelector(".threee-add");
     if (addButton && sizeSelect.value) {card.dataset.selectedSize=sizeSelect.value;addButton.click();}
@@ -332,10 +330,6 @@ document.querySelector("#threee-product-close").addEventListener("click", closeP
 document.querySelector("#threee-product-actions").addEventListener("click", async event => {
   const productId = document.querySelector("#threee-product-actions").dataset.productId;
   const product = products.find(item => String(item.id) === String(productId));
-  if (event.target.closest("#threee-product-whatsapp")) {
-    if (product) trackProductEvent(product.id, "whatsapp_click");
-    return;
-  }
   if (event.target.closest("#threee-product-share") && product) {
     const url = productUrl(product);
     const shareData = { title: product.name + " | 3Estrellas", text: "Mirá esta prenda de 3Estrellas:", url: url };
