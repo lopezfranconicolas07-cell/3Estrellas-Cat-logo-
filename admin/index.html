@@ -246,7 +246,7 @@ button{
 .analytics-meta{font-size:11px;color:var(--muted);margin-top:4px;line-height:1.5}
 .analytics-count{text-align:right;font-weight:800;white-space:nowrap}
 
-.admin-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:0 0 16px}
+.admin-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:0 0 16px}
 .admin-nav button{padding:13px 8px;border-radius:11px;background:#17131c;color:var(--muted);border:1px solid var(--line);font-size:13px}
 .admin-nav button.active{background:var(--accent);border-color:var(--accent);color:#fff}
 .page-heading{margin:0 0 5px}
@@ -255,6 +255,12 @@ button{
 @media(max-width:600px){.admin-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-nav button{min-height:46px}}
 
 .analytics-count small{display:block;color:var(--muted);font-size:10px;font-weight:400}
+.recovery-card{border:1px solid var(--line);background:#100e14;border-radius:12px;padding:14px;margin:10px 0}
+.recovery-card .topbar{align-items:flex-start}
+.button-link{display:inline-flex;align-items:center;justify-content:center;padding:10px 12px;border-radius:9px;background:#16803d;color:#fff;text-decoration:none;font-size:12px;font-weight:800}
+.recovery-card .actions{display:flex;gap:8px;align-items:center}
+.recovery-card .actions button{font-size:11px;padding:10px}
+@media(max-width:600px){.recovery-card .actions>*{flex:1 1 100%;text-align:center}.recovery-card .topbar{gap:5px}}
 .size-stock-editor{display:grid;gap:8px;margin:8px 0}
 .size-stock-row{display:grid;grid-template-columns:1fr 110px auto;gap:8px;align-items:center;background:#100e14;border:1px solid var(--line);border-radius:10px;padding:9px}
 .size-stock-row strong{font-size:14px}.size-stock-row input{padding:9px}.size-stock-row button{padding:8px 11px}
@@ -335,6 +341,7 @@ button{
     <button type="button" data-tab="catalog">Catálogo actual</button>
     <button type="button" data-tab="edit" id="editTab" disabled>Edición</button>
     <button type="button" data-tab="promotions">Promociones</button>
+    <button type="button" data-tab="recovery">Carritos</button>
   </nav>
 
   <section class="card admin-page" id="analyticsCard" data-page="analytics">
@@ -351,6 +358,20 @@ button{
     <div class="muted" style="margin-bottom:8px">Ordenados por aperturas de ficha. Los datos comienzan a registrarse desde esta mejora.</div>
     <div id="analyticsRanking" class="muted">Cargando estadísticas…</div>
     <div id="analyticsStatus" class="note" style="margin-top:10px"></div>
+  </section>
+
+  <section class="card admin-page hidden" id="recoveryPage" data-page="recovery">
+    <div class="topbar">
+      <div><h2 style="margin:0 0 4px">Carritos abandonados</h2><div class="muted">Carritos sin actividad durante al menos una hora. Solo se habilita el contacto cuando el cliente dio su autorización.</div></div>
+      <button type="button" id="refreshRecovery">Actualizar</button>
+    </div>
+    <div class="analytics-grid">
+      <div class="metric"><span>Abandonados</span><strong id="recoveryTotal">—</strong></div>
+      <div class="metric"><span>Con autorización</span><strong id="recoveryContactable">—</strong></div>
+      <div class="metric"><span>Valor en carritos</span><strong id="recoveryValue">—</strong></div>
+    </div>
+    <div id="recoveryStatus" class="note" style="margin-top:10px"></div>
+    <div id="recoveryList" style="margin-top:12px" class="muted">Cargando carritos…</div>
   </section>
 
 
@@ -617,6 +638,7 @@ function switchAdminTab(tab){
   }
   if(tab === "analytics") loadAnalytics();
   if(tab === "promotions") loadPromotions();
+  if(tab === "recovery") loadRecoverySessions();
 }
 
 function status(el,msg,ok=false){
@@ -1218,6 +1240,88 @@ $("savePromoBtn").addEventListener("click",async()=>{
   status($("promoStatus"),id?"Promoción actualizada.":"Promoción creada.",true);
   resetPromotionForm(); await loadPromotions();
 });
+
+function recoveryMoney(value){
+  return new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(Number(value)||0);
+}
+function recoveryDate(value){
+  if(!value)return "Fecha no disponible";
+  const date=new Date(value);
+  return Number.isNaN(date.getTime())?"Fecha no disponible":date.toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"});
+}
+function recoveryWhatsAppNumber(value){
+  let digits=String(value||"").replace(/\\D/g,"");
+  if(digits.startsWith("00"))digits=digits.slice(2);
+  if(digits.startsWith("54"))return digits;
+  if(digits.startsWith("0"))digits=digits.slice(1);
+  if(digits.length===10)return "549"+digits;
+  return digits;
+}
+window.recordRecoveryAttempt=async id=>{
+  const row=(window._threeeRecoverySessions||[]).find(item=>item.id===id);
+  if(!row)return;
+  await sb.from("recovery_sessions").update({
+    recovery_attempts:Number(row.recovery_attempts||0)+1,
+    last_recovery_at:new Date().toISOString()
+  }).eq("id",id);
+  row.recovery_attempts=Number(row.recovery_attempts||0)+1;
+  row.last_recovery_at=new Date().toISOString();
+};
+window.setRecoveryStatus=async(id,nextStatus)=>{
+  if(!["recovered","expired"].includes(nextStatus))return;
+  const row=(window._threeeRecoverySessions||[]).find(item=>item.id===id);
+  if(!row)return;
+  const label=nextStatus==="recovered"?"recuperado":"descartado";
+  if(!confirm("¿Marcar este carrito como "+label+"?"))return;
+  const {error}=await sb.from("recovery_sessions").update({
+    status:nextStatus,
+    ...(nextStatus==="recovered"?{converted_at:new Date().toISOString()}:{})
+  }).eq("id",id);
+  if(error){$("recoveryStatus").textContent="No se pudo actualizar: "+error.message;return;}
+  await loadRecoverySessions();
+};
+async function loadRecoverySessions(){
+  $("recoveryList").textContent="Cargando carritos…";
+  $("recoveryStatus").textContent="";
+  try{
+    const {data,error}=await sb.from("recovery_sessions")
+      .select("id,status,cart_items,cart_total,currency,customer_name,customer_phone,contact_opt_in,first_seen_at,last_seen_at,abandoned_at,recovery_attempts,last_recovery_at,converted_at")
+      .in("status",["active","checkout_started","abandoned"])
+      .order("last_seen_at",{ascending:false})
+      .limit(100);
+    if(error)throw error;
+    const cutoff=Date.now()-60*60*1000;
+    const rows=(data||[]).filter(row=>row.status==="abandoned"||new Date(row.last_seen_at||row.created_at||0).getTime()<cutoff);
+    window._threeeRecoverySessions=rows;
+    const contactable=rows.filter(row=>row.contact_opt_in===true&&row.customer_phone);
+    const totalValue=rows.reduce((sum,row)=>sum+Number(row.cart_total||0),0);
+    $("recoveryTotal").textContent=rows.length;
+    $("recoveryContactable").textContent=contactable.length;
+    $("recoveryValue").textContent=recoveryMoney(totalValue);
+    if(!rows.length){
+      $("recoveryList").innerHTML='<div class="muted" style="padding:22px 4px">Todavía no hay carritos abandonados. Se mostrarán cuando pasen 60 minutos sin actividad.</div>';
+      $("recoveryStatus").textContent="Se guardan los carritos que se agregan desde esta versión en adelante.";
+      return;
+    }
+    $("recoveryList").innerHTML=rows.map(row=>{
+      const items=Array.isArray(row.cart_items)?row.cart_items:[];
+      const itemText=items.map(item=>'<div class="analytics-meta">• '+esc(item.quantity)+' × '+esc(item.name)+' · Talle '+esc(item.size)+'</div>').join("");
+      const canContact=row.contact_opt_in===true&&!!row.customer_phone;
+      const phone=recoveryWhatsAppNumber(row.customer_phone);
+      const recoveryUrl="https://threeestrellas-catalogo.onrender.com/?recuperar="+encodeURIComponent(row.id);
+      const message="¡Hola "+(row.customer_name?String(row.customer_name).split(" ")[0]:"")+"! Vimos que te quedó pendiente tu carrito en 3Estrellas. Si todavía te interesa, podés retomarlo desde acá: "+recoveryUrl+" Cualquier duda, estamos para ayudarte.";
+      const waUrl=canContact&&phone.length>=8?"https://wa.me/"+phone+"?text="+encodeURIComponent(message):"";
+      const statusLabel=row.status==="checkout_started"?"Llegó al checkout":row.status==="abandoned"?"Abandonado":"Sin actividad";
+      const contactLabel=canContact?"Contacto autorizado · "+esc(row.customer_name||"Cliente")+" · "+esc(row.customer_phone):"Sin autorización para contacto";
+      return '<article class="recovery-card"><div class="topbar"><div><div class="analytics-name">'+esc(statusLabel)+' · '+recoveryMoney(row.cart_total)+'</div><div class="analytics-meta">Última actividad: '+esc(recoveryDate(row.last_seen_at))+' · Intentos: '+Number(row.recovery_attempts||0)+'</div></div><span class="analytics-count">'+items.reduce((n,item)=>n+Number(item.quantity||0),0)+' prendas</span></div><div style="margin:10px 0">'+itemText+'</div><div class="analytics-meta">'+contactLabel+'</div><div class="actions" style="margin-top:12px;flex-wrap:wrap">'+(waUrl?'<a class="button-link" href="'+waUrl+'" target="_blank" rel="noopener noreferrer" onclick="window.recordRecoveryAttempt(\''+row.id+'\')">Recuperar por WhatsApp</a>':'<span class="muted">No se puede contactar sin autorización.</span>')+'<button type="button" onclick="window.setRecoveryStatus(\''+row.id+'\',\'recovered\')">Marcar recuperado</button><button type="button" class="danger" onclick="window.setRecoveryStatus(\''+row.id+'\',\'expired\')">Descartar</button></div></article>';
+    }).join("");
+    $("recoveryStatus").textContent=rows.length+" carritos para revisar · "+contactable.length+" con permiso para recibir un mensaje.";
+  }catch(error){
+    $("recoveryList").textContent="No se pudieron cargar los carritos: "+(error.message||String(error));
+    $("recoveryStatus").textContent="Revisá que hayas ingresado con el usuario administrador.";
+  }
+}
+$("refreshRecovery").addEventListener("click",loadRecoverySessions);
 
 async function loadAnalytics(){
   const days = Number($("analyticsRange").value || 30);
