@@ -47,15 +47,16 @@
       localStorage.removeItem(RECOVERY_STARTED_KEY);
     }
     const snapshot = recoverySnapshot();
+    const consentProvided = Object.prototype.hasOwnProperty.call(contact, "contact_opt_in");
     const consent = contact.contact_opt_in === true;
     const payload = {
       session_id: sessionId,
       event_type: eventType,
       ...snapshot,
-      contact_opt_in: consent,
-      ...(consent ? {
-        customer_name: contact.customer_name || "",
-        customer_phone: contact.customer_phone || ""
+      ...(consentProvided ? {
+        contact_opt_in: consent,
+        customer_name: consent ? (contact.customer_name || "") : "",
+        customer_phone: consent ? (contact.customer_phone || "") : ""
       } : {})
     };
     recoveryQueue = recoveryQueue.then(async () => {
@@ -375,6 +376,22 @@
       addressInput.required=needsAddress;
       if(!needsAddress)addressInput.value="";
     });
+    const recoveryForm=document.querySelector("#threee-checkout");
+    const recoveryConsent=recoveryForm.elements.recoveryConsent;
+    const saveRecoveryContact=()=>{
+      if(!recoveryConsent.checked||!cart.length)return;
+      const customerName=cleanText(recoveryForm.elements.customerName.value);
+      const customerPhone=cleanText(recoveryForm.elements.customerPhone.value);
+      if(customerPhone.replace(/\\D/g,"").length<8)return;
+      trackRecovery("checkout_started",{contact_opt_in:true,customer_name:customerName,customer_phone:customerPhone});
+    };
+    recoveryForm.elements.customerName.addEventListener("blur",saveRecoveryContact);
+    recoveryForm.elements.customerPhone.addEventListener("blur",saveRecoveryContact);
+    recoveryForm.elements.customerPhone.addEventListener("change",saveRecoveryContact);
+    recoveryConsent.addEventListener("change",()=>{
+      if(recoveryConsent.checked) saveRecoveryContact();
+      else if(cart.length) trackRecovery("checkout_started",{contact_opt_in:false});
+    });
     updateCartBadge();
     renderCart();
   }
@@ -521,6 +538,55 @@
     closeCart();
   }
 
+  let recoveryRestoreInProgress = false;
+  async function restoreRecoveryCartFromLink() {
+    const pageUrl = new URL(location.href);
+    const recoveryId = pageUrl.searchParams.get("recuperar");
+    if (!recoveryId || recoveryRestoreInProgress) return;
+    const cards = Array.from(document.querySelectorAll(".product"));
+    if (!cards.length) return;
+    recoveryRestoreInProgress = true;
+    try {
+      const response = await fetch(RECOVERY_ENDPOINT + "?session_id=" + encodeURIComponent(recoveryId), {
+        method: "GET",
+        headers: { "apikey": RECOVERY_API_KEY },
+        cache: "no-store"
+      });
+      if (!response.ok) throw new Error("El enlace venció o el carrito ya no está disponible.");
+      const data = await response.json();
+      const restored = [];
+      (Array.isArray(data.cart_items) ? data.cart_items : []).forEach(saved => {
+        const card = cards.find(node => String(node.dataset.productId) === String(saved.id));
+        if (!card) return;
+        const product = getProductFromCard(card);
+        const size = cleanText(saved.size);
+        const available = Math.max(0, Number(product.sizeStock?.[size]) || 0);
+        if (!available) return;
+        restored.push({
+          ...product,
+          size,
+          maxStock: available,
+          quantity: Math.min(available, Math.max(1, Math.floor(Number(saved.quantity) || 1)))
+        });
+      });
+      if (!restored.length) throw new Error("Las prendas de ese carrito ya no están disponibles.");
+      cart = restored;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+      localStorage.setItem(RECOVERY_SESSION_KEY, recoveryId);
+      localStorage.setItem(RECOVERY_STARTED_KEY, recoveryId);
+      pageUrl.searchParams.delete("recuperar");
+      history.replaceState({}, "", pageUrl.pathname + pageUrl.search + pageUrl.hash);
+      updateCartBadge();
+      renderCart();
+      openCart();
+    } catch (error) {
+      console.warn("No se pudo recuperar el carrito.", error);
+      pageUrl.searchParams.delete("recuperar");
+      history.replaceState({}, "", pageUrl.pathname + pageUrl.search + pageUrl.hash);
+      alert(error.message || "No pudimos recuperar ese carrito. Volvé al catálogo para armar uno nuevo.");
+    }
+  }
+
   function start() {
     createInterface();
     loadPromotions().then(renderCart);
@@ -533,12 +599,13 @@
     });
     const catalog = document.querySelector("#catalog");
     if (catalog) {
-      new MutationObserver(() => scanProducts(catalog)).observe(catalog, {
-        childList: true, subtree: true
-      });
+      new MutationObserver(() => {
+        scanProducts(catalog);
+        restoreRecoveryCartFromLink();
+      }).observe(catalog, { childList: true, subtree: true });
     }
     // También vuelve a transformar tarjetas después de que Supabase cargue.
-    setTimeout(() => scanProducts(), 300);
+    setTimeout(() => { scanProducts(); restoreRecoveryCartFromLink(); }, 450);
     updateCartBadge();
   }
 
