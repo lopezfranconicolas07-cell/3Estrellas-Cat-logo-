@@ -1250,7 +1250,7 @@ function recoveryDate(value){
   return Number.isNaN(date.getTime())?"Fecha no disponible":date.toLocaleString("es-AR",{dateStyle:"short",timeStyle:"short"});
 }
 function recoveryWhatsAppNumber(value){
-  let digits=String(value||"").replace(/\\D/g,"");
+  let digits=String(value||"").replace(/\D/g,"");
   if(digits.startsWith("00"))digits=digits.slice(2);
   if(digits.startsWith("54"))return digits;
   if(digits.startsWith("0"))digits=digits.slice(1);
