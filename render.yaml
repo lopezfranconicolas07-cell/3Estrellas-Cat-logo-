@@ -5,3 +5,7 @@ services:
     buildCommand: ""
     staticPublishPath: .
     autoDeploy: true
+    routes:
+      - type: rewrite
+        source: /producto/*
+        destination: /index.html
