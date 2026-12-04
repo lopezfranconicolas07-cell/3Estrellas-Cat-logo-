@@ -123,6 +123,14 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 15px;bor
   #threee-cart-panel .threee-qty button{min-width:38px;min-height:36px}
 }
 
+
+/* Botón flotante de WhatsApp */
+#threee-whatsapp-float{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:9998;width:56px;height:56px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#25D366;color:#fff;text-decoration:none;box-shadow:0 4px 16px #0008;border:2px solid #ffffff30;transition:transform .18s,box-shadow .18s}
+#threee-whatsapp-float:hover{transform:translateY(-2px);box-shadow:0 7px 20px #0009}
+#threee-whatsapp-float svg{width:30px;height:30px;fill:currentColor}
+#threee-whatsapp-float:focus-visible{outline:3px solid #fff;outline-offset:3px}
+@media(max-width:600px){#threee-whatsapp-float{right:14px;bottom:calc(76px + env(safe-area-inset-bottom));width:54px;height:54px}}
+
 </style>
 </head>
 <body>
@@ -166,6 +174,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 15px;bor
 </div>
 
 <footer>3Estrellas · La Paz, Mendoza · Catálogo online</footer>
+
+<a id="threee-whatsapp-float" href="https://wa.me/5492634250010?text=Hola%2C%20quiero%20hacer%20una%20consulta" target="_blank" rel="noopener noreferrer" aria-label="Consultar por WhatsApp" title="Consultar por WhatsApp">
+  <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16.04 3C8.9 3 3.1 8.77 3.1 15.88c0 2.27.6 4.48 1.75 6.43L3 29l6.87-1.8a13 13 0 0 0 6.16 1.56h.01c7.13 0 12.94-5.78 12.94-12.88A12.83 12.83 0 0 0 16.04 3Zm0 23.58h-.01a10.8 10.8 0 0 1-5.5-1.5l-.4-.24-4.08 1.07 1.09-3.96-.26-.41a10.65 10.65 0 0 1-1.64-5.66c0-5.9 4.83-10.7 10.8-10.7a10.7 10.7 0 0 1 10.77 10.7c0 5.9-4.83 10.7-10.77 10.7Zm5.92-8.02c-.32-.16-1.9-.93-2.2-1.04-.3-.11-.51-.16-.73.16-.21.32-.84 1.04-1.03 1.25-.19.22-.38.24-.7.08-.32-.16-1.36-.5-2.59-1.6-.96-.85-1.61-1.9-1.8-2.22-.19-.32-.02-.49.14-.65.14-.14.32-.38.48-.57.16-.19.21-.32.32-.54.1-.21.05-.4-.03-.56-.08-.16-.73-1.74-1-2.38-.26-.62-.53-.54-.73-.55h-.62c-.21 0-.56.08-.86.4-.3.32-1.12 1.09-1.12 2.65s1.15 3.08 1.31 3.3c.16.21 2.26 3.44 5.47 4.82.76.33 1.36.52 1.82.66.77.24 1.47.2 2.02.12.62-.1 1.9-.78 2.17-1.53.27-.75.27-1.39.19-1.52-.08-.14-.29-.22-.61-.38Z"/></svg>
+</a>
+
 
 <script>
 const WHATSAPP = "5492634250010";
