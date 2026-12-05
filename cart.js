@@ -42,7 +42,7 @@
   }
 
   function trackRecovery(eventType, contact = {}) {
-    if (!cart.length && contact.contact_opt_in !== true) return Promise.resolve();
+    if (!cart.length && contact.contact_opt_in !== true && contact.marketing_opt_in !== true) return Promise.resolve();
     let sessionId = localStorage.getItem(RECOVERY_SESSION_KEY);
     if (!sessionId) {
       sessionId = makeUuid();
@@ -68,21 +68,26 @@
     recoveryQueue = recoveryQueue.then(async () => {
       const send = async (body) => {
         try {
-          await fetch(RECOVERY_ENDPOINT, {
+          const response = await fetch(RECOVERY_ENDPOINT, {
             method: "POST",
             headers: { "Content-Type": "application/json", "apikey": RECOVERY_API_KEY },
             body: JSON.stringify(body),
             keepalive: true
           });
+          if (!response.ok) throw new Error("HTTP " + response.status);
+          return true;
         } catch (error) {
           console.warn("No se pudo registrar el seguimiento del carrito.", error);
+          return false;
         }
       };
+      let saved = true;
       if (localStorage.getItem(RECOVERY_STARTED_KEY) !== sessionId) {
-        await send({ ...payload, event_type: "session_started", contact_opt_in: false });
+        saved = await send({ ...payload, event_type: "session_started", contact_opt_in: false }) && saved;
         localStorage.setItem(RECOVERY_STARTED_KEY, sessionId);
       }
-      await send(payload);
+      saved = await send(payload) && saved;
+      return saved;
     });
     return recoveryQueue;
   }
@@ -486,7 +491,8 @@
       submit.disabled = true;
       submit.textContent = "GUARDANDO…";
       try {
-        await trackRecovery("session_started", {contact_opt_in:form.elements.recoveryConsent.checked,marketing_opt_in:form.elements.marketingConsent.checked,customer_name:name,customer_phone:phone});
+        const saved = await trackRecovery("session_started", {contact_opt_in:form.elements.recoveryConsent.checked,marketing_opt_in:form.elements.marketingConsent.checked,customer_name:name,customer_phone:phone});
+        if (saved === false) throw new Error("No se pudo guardar el contacto");
         localStorage.setItem(CLUB_CONTACT_KEY, JSON.stringify({name,phone,savedAt:Date.now()}));
         localStorage.setItem(CLUB_LAST_SHOWN_KEY, String(Date.now()));
         fillCheckoutContact();
