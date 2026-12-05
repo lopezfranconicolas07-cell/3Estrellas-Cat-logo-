@@ -430,6 +430,7 @@
 
   function createClubInterface() {
     if (document.querySelector("#threee-club-overlay")) return;
+    getClubContact(); // Limpia el teléfono local cuando ya pasaron 36 horas.
     const style = document.createElement("style");
     style.textContent = `
       #threee-club-overlay{position:fixed;inset:0;z-index:10020;display:none;align-items:center;justify-content:center;padding:18px;background:#050509df;backdrop-filter:blur(9px)}
