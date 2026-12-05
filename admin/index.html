@@ -371,6 +371,10 @@ button{
       <div class="metric"><span>Valor en carritos</span><strong id="recoveryValue">—</strong></div>
     </div>
     <div id="recoveryStatus" class="note" style="margin-top:10px"></div>
+    <h2 style="margin:22px 0 5px">Miembros 3E Club</h2>
+    <div class="muted" style="margin-bottom:8px">Contactos que aceptaron recibir novedades y descuentos por WhatsApp.</div>
+    <div id="clubContacts" class="muted">Cargando miembros…</div>
+    <h2 style="margin:22px 0 5px">Carritos pendientes</h2>
     <div id="recoveryList" style="margin-top:12px" class="muted">Cargando carritos…</div>
   </section>
 
@@ -1280,8 +1284,34 @@ window.setRecoveryStatus=async(id,nextStatus)=>{
   if(error){$("recoveryStatus").textContent="No se pudo actualizar: "+error.message;return;}
   await loadRecoverySessions();
 };
+async function loadClubContacts(){
+  const list=$("clubContacts");
+  if(!list)return;
+  list.textContent="Cargando miembros…";
+  try{
+    const {data,error}=await sb.from("recovery_sessions")
+      .select("customer_name,customer_phone,last_seen_at")
+      .eq("marketing_opt_in",true)
+      .not("customer_phone","is",null)
+      .order("last_seen_at",{ascending:false})
+      .limit(200);
+    if(error)throw error;
+    const rows=data||[];
+    list.innerHTML=rows.length?rows.map(row=>{
+      const phone=recoveryWhatsAppNumber(row.customer_phone);
+      const date=recoveryDate(row.last_seen_at);
+      return '<div class="analytics-row"><div><div class="analytics-name">'+esc(row.customer_name||"Miembro 3E Club")+'</div><div class="analytics-meta">'+esc(row.customer_phone||"")+' · Última actividad: '+esc(date)+'</div></div><a class="button-link" href="https://wa.me/'+encodeURIComponent(phone)+'" target="_blank" rel="noopener noreferrer">Abrir WhatsApp</a></div>';
+    }).join(""):'Todavía no hay miembros registrados.';
+    const heading=list.previousElementSibling;
+    if(heading&&heading.tagName==="H2")heading.textContent="Miembros 3E Club · "+rows.length;
+  }catch(error){
+    list.textContent="No se pudieron cargar los miembros: "+(error.message||String(error));
+  }
+}
+
 async function loadRecoverySessions(){
   $("recoveryList").textContent="Cargando carritos…";
+  await loadClubContacts();
   $("recoveryStatus").textContent="";
   try{
     const {data,error}=await sb.from("recovery_sessions")
@@ -1291,7 +1321,7 @@ async function loadRecoverySessions(){
       .limit(100);
     if(error)throw error;
     const cutoff=Date.now()-60*60*1000;
-    const rows=(data||[]).filter(row=>row.status==="abandoned"||new Date(row.last_seen_at||row.created_at||0).getTime()<cutoff);
+    const rows=(data||[]).filter(row=>Array.isArray(row.cart_items)&&row.cart_items.length>0&&(row.status==="abandoned"||new Date(row.last_seen_at||row.created_at||0).getTime()<cutoff));
     window._threeeRecoverySessions=rows;
     const contactable=rows.filter(row=>row.contact_opt_in===true&&row.customer_phone);
     const totalValue=rows.reduce((sum,row)=>sum+Number(row.cart_total||0),0);
