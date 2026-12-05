@@ -483,7 +483,7 @@
       if (!form.reportValidity()) return;
       const name = cleanText(form.elements.name.value);
       const phone = cleanText(form.elements.phone.value);
-      if (phone.replace(/\\D/g, "").length < 8) {
+      if (phone.split("").filter(ch => ch >= "0" && ch <= "9").length < 8) {
         alert("Ingresá un número de WhatsApp válido.");
         return;
       }
