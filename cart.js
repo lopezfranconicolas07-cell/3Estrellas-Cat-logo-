@@ -52,14 +52,17 @@
     const snapshot = recoverySnapshot();
     const consentProvided = Object.prototype.hasOwnProperty.call(contact, "contact_opt_in");
     const consent = contact.contact_opt_in === true;
+    const marketingConsentProvided = Object.prototype.hasOwnProperty.call(contact, "marketing_opt_in");
+    const marketingConsent = contact.marketing_opt_in === true;
     const payload = {
       session_id: sessionId,
       event_type: eventType,
       ...snapshot,
-      ...(consentProvided ? {
-        contact_opt_in: consent,
-        customer_name: consent ? (contact.customer_name || "") : "",
-        customer_phone: consent ? (contact.customer_phone || "") : ""
+      ...(consentProvided || marketingConsentProvided ? {
+        contact_opt_in: consentProvided ? consent : false,
+        marketing_opt_in: marketingConsent,
+        customer_name: contact.customer_name || "",
+        customer_phone: contact.customer_phone || ""
       } : {})
     };
     recoveryQueue = recoveryQueue.then(async () => {
@@ -453,7 +456,8 @@
           <input id="threee-club-name" name="name" type="text" maxlength="100" autocomplete="name" placeholder="Tu nombre">
           <label for="threee-club-phone">Tu WhatsApp</label>
           <input id="threee-club-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required placeholder="Ej. 261 123 4567">
-          <label class="club-consent"><input type="checkbox" name="consent" required><span>Acepto recibir novedades y descuentos exclusivos por WhatsApp y un mensaje de 3Estrellas si dejo un carrito pendiente. Puedo pedir dejar de recibirlos cuando quiera.</span></label>
+          <label class="club-consent"><input type="checkbox" name="marketingConsent" required><span>Quiero recibir novedades, nuevos ingresos y descuentos exclusivos de 3Estrellas por WhatsApp. Puedo darme de baja cuando quiera.</span></label>
+          <label class="club-consent"><input type="checkbox" name="recoveryConsent"><span>También autorizo un único mensaje por WhatsApp si dejo un carrito pendiente, para ayudarme a completar el pedido.</span></label>
           <button id="threee-club-submit" type="submit">QUIERO SER PARTE ☆</button>
         </form>
         <button type="button" id="threee-club-skip">Ahora no, gracias</button>
@@ -482,7 +486,7 @@
       submit.disabled = true;
       submit.textContent = "GUARDANDO…";
       try {
-        await trackRecovery("session_started", {contact_opt_in:true,customer_name:name,customer_phone:phone});
+        await trackRecovery("session_started", {contact_opt_in:form.elements.recoveryConsent.checked,marketing_opt_in:form.elements.marketingConsent.checked,customer_name:name,customer_phone:phone});
         localStorage.setItem(CLUB_CONTACT_KEY, JSON.stringify({name,phone,savedAt:Date.now()}));
         localStorage.setItem(CLUB_LAST_SHOWN_KEY, String(Date.now()));
         fillCheckoutContact();
