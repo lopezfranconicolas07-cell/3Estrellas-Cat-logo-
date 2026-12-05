@@ -14,6 +14,9 @@
   const RECOVERY_API_KEY = "sb_publishable_i0xPBsdCEkHpyNSrPlpTDw_Ku6wrXU5";
   const RECOVERY_SESSION_KEY = "3e_recovery_session_v1";
   const RECOVERY_STARTED_KEY = "3e_recovery_started_v1";
+  const CLUB_CONTACT_KEY = "3e_club_contact_v1";
+  const CLUB_LAST_SHOWN_KEY = "3e_club_last_shown_v1";
+  const CLUB_INTERVAL_MS = 36 * 60 * 60 * 1000;
   let recoveryQueue = Promise.resolve();
 
   function makeUuid() {
@@ -39,7 +42,7 @@
   }
 
   function trackRecovery(eventType, contact = {}) {
-    if (!cart.length) return Promise.resolve();
+    if (!cart.length && contact.contact_opt_in !== true) return Promise.resolve();
     let sessionId = localStorage.getItem(RECOVERY_SESSION_KEY);
     if (!sessionId) {
       sessionId = makeUuid();
@@ -88,6 +91,28 @@
     } catch (_) {
       return [];
     }
+  }
+
+  function getClubContact() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(CLUB_CONTACT_KEY) || "null");
+      if (!saved || !saved.phone || Date.now() - Number(saved.savedAt || 0) >= CLUB_INTERVAL_MS) {
+        localStorage.removeItem(CLUB_CONTACT_KEY);
+        return null;
+      }
+      return saved;
+    } catch (_) {
+      localStorage.removeItem(CLUB_CONTACT_KEY);
+      return null;
+    }
+  }
+
+  function fillCheckoutContact() {
+    const saved = getClubContact();
+    const form = document.querySelector("#threee-checkout");
+    if (!saved || !form) return;
+    if (form.elements.customerPhone && !form.elements.customerPhone.value) form.elements.customerPhone.value = saved.phone;
+    if (form.elements.customerName && !form.elements.customerName.value && saved.name) form.elements.customerName.value = saved.name;
   }
 
   function saveCart() {
@@ -355,6 +380,7 @@
       if (event.target === overlay) closeCart();
     });
     document.body.appendChild(overlay);
+    createClubInterface();
     document.querySelector("#threee-close").addEventListener("click", closeCart);
     document.querySelector("#threee-continue").addEventListener("click", closeCart);
     document.querySelector("#threee-checkout").addEventListener("submit", submitOrder);
@@ -390,10 +416,96 @@
     recoveryForm.elements.customerPhone.addEventListener("blur",saveRecoveryContact);
     recoveryForm.elements.customerPhone.addEventListener("change",saveRecoveryContact);
     updateCartBadge();
+    fillCheckoutContact();
     renderCart();
   }
 
+  function createClubInterface() {
+    if (document.querySelector("#threee-club-overlay")) return;
+    const style = document.createElement("style");
+    style.textContent = `
+      #threee-club-overlay{position:fixed;inset:0;z-index:10020;display:none;align-items:center;justify-content:center;padding:18px;background:#050509df;backdrop-filter:blur(9px)}
+      #threee-club-overlay.open{display:flex}
+      #threee-club-card{position:relative;width:min(100%,420px);padding:27px 22px 22px;background:radial-gradient(ellipse at 85% 0%,#6240a833,transparent 45%),#111019;border:1px solid #4a3b65;border-radius:12px;box-shadow:0 24px 90px #000b;color:#fff;font-family:Arial,sans-serif}
+      #threee-club-close{position:absolute;right:10px;top:9px;width:34px;height:34px;border-radius:50%;background:#24202d;border:1px solid #51445e;color:#fff;font-size:21px;padding:0}
+      #threee-club-kicker{font-size:11px;letter-spacing:3px;color:#c4b5fd;font-weight:900}
+      #threee-club-card h2{font-size:30px;line-height:1;margin:10px 0 9px;letter-spacing:-1px}
+      #threee-club-card p{font-size:13px;line-height:1.55;color:#c9c4d2;margin:0 0 18px}
+      #threee-club-card label{display:block;margin:12px 0 5px;font-size:12px;color:#e8e3f0;font-weight:700}
+      #threee-club-card input[type=text],#threee-club-card input[type=tel]{width:100%;padding:14px;border-radius:6px;border:1px solid #51445e;background:#09080e;color:#fff;font:inherit;font-size:16px}
+      #threee-club-card .club-consent{display:flex;gap:9px;align-items:flex-start;margin:15px 0;color:#c9c4d2;font-size:11px;line-height:1.45;font-weight:400}
+      #threee-club-card .club-consent input{margin:2px 0 0;accent-color:#8b5cf6}
+      #threee-club-submit{width:100%;padding:15px;border:0;border-radius:6px;background:#7547d8;color:#fff;font-weight:900;letter-spacing:.7px}
+      #threee-club-skip{display:block;margin:12px auto 0;padding:7px;background:transparent;border:0;color:#aaa2b2;font-size:12px}
+      #threee-club-note{font-size:10px!important;color:#91899e!important;text-align:center;margin:12px 0 0!important}
+    `;
+    document.head.appendChild(style);
+    const overlay = document.createElement("div");
+    overlay.id = "threee-club-overlay";
+    overlay.innerHTML = `
+      <section id="threee-club-card" role="dialog" aria-modal="true" aria-labelledby="threee-club-title">
+        <button type="button" id="threee-club-close" aria-label="Cerrar">×</button>
+        <div id="threee-club-kicker">3ESTRELLAS PRESENTA</div>
+        <h2 id="threee-club-title">3E CLUB ☆</h2>
+        <p>¿Querés estar un paso adelante? Recibí nuevos ingresos, novedades y descuentos exclusivos de 3Estrellas.</p>
+        <form id="threee-club-form">
+          <label for="threee-club-name">Nombre (opcional)</label>
+          <input id="threee-club-name" name="name" type="text" maxlength="100" autocomplete="name" placeholder="Tu nombre">
+          <label for="threee-club-phone">Tu WhatsApp</label>
+          <input id="threee-club-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required placeholder="Ej. 261 123 4567">
+          <label class="club-consent"><input type="checkbox" name="consent" required><span>Acepto recibir novedades y descuentos exclusivos por WhatsApp y un mensaje de 3Estrellas si dejo un carrito pendiente. Puedo pedir dejar de recibirlos cuando quiera.</span></label>
+          <button id="threee-club-submit" type="submit">QUIERO SER PARTE ☆</button>
+        </form>
+        <button type="button" id="threee-club-skip">Ahora no, gracias</button>
+        <p id="threee-club-note">Tu número se guarda para asociarlo a tu carrito y facilitar tu pedido.</p>
+      </section>`;
+    document.body.appendChild(overlay);
+    const close = () => overlay.classList.remove("open");
+    const dismiss = () => {
+      localStorage.setItem(CLUB_LAST_SHOWN_KEY, String(Date.now()));
+      close();
+    };
+    overlay.querySelector("#threee-club-close").addEventListener("click", dismiss);
+    overlay.querySelector("#threee-club-skip").addEventListener("click", dismiss);
+    overlay.addEventListener("click", event => { if (event.target === overlay) dismiss(); });
+    overlay.querySelector("#threee-club-form").addEventListener("submit", async event => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.reportValidity()) return;
+      const name = cleanText(form.elements.name.value);
+      const phone = cleanText(form.elements.phone.value);
+      if (phone.replace(/\\D/g, "").length < 8) {
+        alert("Ingresá un número de WhatsApp válido.");
+        return;
+      }
+      const submit = overlay.querySelector("#threee-club-submit");
+      submit.disabled = true;
+      submit.textContent = "GUARDANDO…";
+      try {
+        await trackRecovery("session_started", {contact_opt_in:true,customer_name:name,customer_phone:phone});
+        localStorage.setItem(CLUB_CONTACT_KEY, JSON.stringify({name,phone,savedAt:Date.now()}));
+        localStorage.setItem(CLUB_LAST_SHOWN_KEY, String(Date.now()));
+        fillCheckoutContact();
+        close();
+      } catch (error) {
+        submit.disabled = false;
+        submit.textContent = "QUIERO SER PARTE ☆";
+        alert("No pudimos guardar tus datos. Intentá nuevamente.");
+      }
+    });
+    const lastShown = Number(localStorage.getItem(CLUB_LAST_SHOWN_KEY) || 0);
+    if (!lastShown || Date.now() - lastShown >= CLUB_INTERVAL_MS) {
+      setTimeout(() => {
+        if (!document.querySelector("#threee-club-overlay")) return;
+        localStorage.setItem(CLUB_LAST_SHOWN_KEY, String(Date.now()));
+        overlay.classList.add("open");
+        overlay.querySelector("#threee-club-phone").focus({preventScroll:true});
+      }, 5000);
+    }
+  }
+
   function openCart() {
+    fillCheckoutContact();
     if (cart.length) trackRecovery("checkout_started");
     document.querySelector("#threee-cart-overlay")?.classList.add("open");
     renderCart();
