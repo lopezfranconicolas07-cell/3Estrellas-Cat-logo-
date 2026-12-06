@@ -342,7 +342,7 @@ button{
     <button type="button" data-tab="catalog">Catálogo actual</button>
     <button type="button" data-tab="edit" id="editTab" disabled>Edición</button>
     <button type="button" data-tab="promotions">Promociones</button>
-    <button type="button" data-tab="recovery">Carritos</button>
+    <button type="button" data-tab="recovery">Carritos</button><button type="button" data-tab="orders">Pedidos</button>
   </nav>
 
   <section class="card admin-page hidden" id="homepagePage" data-page="homepage">
@@ -395,6 +395,8 @@ button{
     <div id="recoveryList" style="margin-top:12px" class="muted">Cargando carritos…</div>
   </section>
 
+
+  <section class="card admin-page hidden" id="ordersPage" data-page="orders"><div class="topbar"><div><h2>Pedidos recibidos</h2><div class="muted">Pedidos enviados desde el checkout de la tienda.</div></div><button type="button" id="refreshOrders">Actualizar</button></div><div id="ordersStatus" class="note"></div><div id="ordersList" class="muted">Cargando pedidos…</div></section>
 
   <section class="card admin-page hidden" id="editorPage" data-page="new">
 
@@ -692,6 +694,7 @@ function switchAdminTab(tab){
   if(tab === "homepage") loadHomepageSettingsAdmin();
   if(tab === "promotions") loadPromotions();
   if(tab === "recovery") loadRecoverySessions();
+  if(tab === "orders") loadOrders();
 }
 
 function status(el,msg,ok=false){
@@ -1408,6 +1411,24 @@ async function loadRecoverySessions(){
 }
 $("refreshRecovery").addEventListener("click",loadRecoverySessions);
 
+function orderMoney(v){return new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(Number(v)||0);}
+function orderCode(n){return "3E-"+new Date().getFullYear()+"-"+String(n).padStart(6,"0");}
+window.updateOrderStatus=async(id,value)=>{if(!["pending","contacted","confirmed","cancelled","completed"].includes(value))return;const r=await sb.from("store_orders").update({status:value}).eq("id",id);if(r.error){$("ordersStatus").textContent=r.error.message;return;}loadOrders();};
+async function loadOrders(){
+ const host=$("ordersList");if(!host)return;host.textContent="Cargando pedidos…";
+ try{const r=await sb.from("store_orders").select("*").order("created_at",{ascending:false}).limit(100);if(r.error)throw r.error;const rows=r.data||[];
+ if(!rows.length){host.textContent="Todavía no hay pedidos recibidos.";return;}
+ host.innerHTML=rows.map(row=>{
+  const items=(row.items||[]).map(item=>"<div class=\\"analytics-meta\\">• "+esc(item.quantity)+" × "+esc(item.name)+" · Talle "+esc(item.size)+" · "+orderMoney(item.transfer_total)+"</div>").join("");
+  const phone=recoveryWhatsAppNumber(row.customer_phone);const code=orderCode(row.order_number);
+  const msg="Hola "+String(row.customer_name||"").split(" ")[0]+", soy de 3Estrellas. Te contacto por tu pedido "+code+".";
+  const wa="https://wa.me/"+encodeURIComponent(phone)+"?text="+encodeURIComponent(msg);
+  const status={pending:"Pendiente",contacted:"Contactado",confirmed:"Confirmado",cancelled:"Cancelado",completed:"Completado"}[row.status]||row.status;
+  return "<article class=\\"recovery-card\\"><div class=\\"topbar\\"><div><div class=\\"analytics-name\\">"+esc(code)+" · "+esc(row.customer_name)+"</div><div class=\\"analytics-meta\\">"+esc(recoveryDate(row.created_at))+" · "+esc(row.customer_phone)+" · "+esc(status)+"</div></div><strong>"+orderMoney(row.final_total)+"</strong></div><div style=\\"margin:12px 0\\">"+items+"</div><div class=\\"analytics-meta\\">Tarjeta: "+orderMoney(row.card_total)+" · Transferencia/efectivo: "+orderMoney(row.transfer_total)+"</div><div class=\\"analytics-meta\\">Pago: "+esc(row.payment_method)+" · Entrega: "+esc(row.delivery_method)+" · "+esc(row.city||"")+" · "+esc(row.address||"")+"</div>"+(row.notes?"<div class=\\"analytics-meta\\">Notas: "+esc(row.notes)+"</div>":"")+"<div class=\\"actions\\"><a class=\\"button-link\\" href=\\""+wa+"\\" target=\\"_blank\\">Contactar por WhatsApp</a><select onchange=\\"window.updateOrderStatus("+Number(row.id)+",this.value)\\"><option value=\\"pending\\" "+(row.status==="pending"?"selected":"")+">Pendiente</option><option value=\\"contacted\\" "+(row.status==="contacted"?"selected":"")+">Contactado</option><option value=\\"confirmed\\" "+(row.status==="confirmed"?"selected":"")+">Confirmado</option><option value=\\"cancelled\\" "+(row.status==="cancelled"?"selected":"")+">Cancelado</option><option value=\\"completed\\" "+(row.status==="completed"?"selected":"")+">Completado</option></select></div></article>";
+ }).join("");$("ordersStatus").textContent=rows.length+" pedidos recientes.";
+ }catch(e){host.textContent="No se pudieron cargar los pedidos: "+(e.message||String(e));}
+}
+$("refreshOrders").addEventListener("click",loadOrders);
 async function loadAnalytics(){
   const days = Number($("analyticsRange").value || 30);
   const since = new Date(Date.now() - days * 86400000).toISOString();
