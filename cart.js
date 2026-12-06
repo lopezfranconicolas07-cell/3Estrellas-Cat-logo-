@@ -133,11 +133,12 @@
   }
 
   function fillCheckoutContact() {
-    const saved = getClubContact();
-    const form = document.querySelector("#threee-checkout");
-    if (!saved || !form) return;
-    if (form.elements.customerPhone && !form.elements.customerPhone.value) form.elements.customerPhone.value = saved.phone;
-    if (form.elements.customerName && !form.elements.customerName.value && saved.name) form.elements.customerName.value = saved.name;
+    const saved=getClubContact();if(!saved)return;
+    ["#threee-contact-form","#threee-checkout"].forEach(selector=>{
+      const form=document.querySelector(selector);if(!form)return;
+      if(form.elements.customerPhone&&!form.elements.customerPhone.value)form.elements.customerPhone.value=saved.phone;
+      if(form.elements.customerName&&!form.elements.customerName.value&&saved.name)form.elements.customerName.value=saved.name;
+    });
   }
 
   function scheduleCartExpiry() {
@@ -390,7 +391,7 @@
       <section id="threee-cart-panel" role="dialog" aria-modal="true" aria-labelledby="threee-cart-title">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #eee;padding-bottom:15px;margin-bottom:20px"><div><div style="font-size:10px;letter-spacing:2px;color:#8b5cf6;font-weight:900">3ESTRELLAS</div><h2 id="threee-cart-title">Mi carrito</h2><div class="threee-muted" id="threee-cart-subtitle">Revisá tus prendas antes de continuar.</div></div><button type="button" id="threee-close" class="threee-secondary">× Cerrar</button></div>
         <div id="threee-cart-step-one" class="threee-step"><div class="threee-cart-columns"><div><h3>Tus prendas</h3><div id="threee-cart-items"></div></div><div><div class="threee-summary-box"><h3>Resumen de compra</h3><div id="threee-cart-summary"></div><p class="threee-muted">Importes sin envío. El costo se informa según el destino.</p></div><form id="threee-contact-form"><h3>Tus datos</h3><label class="threee-field">Nombre y apellido *<input name="customerName" required autocomplete="name"></label><label class="threee-field">Teléfono / WhatsApp *<input name="customerPhone" required type="tel" autocomplete="tel" placeholder="Ej. 261 123 4567"></label><label class="threee-muted"><input type="checkbox" name="recoveryConsent"> Acepto recibir un único mensaje si dejo el pedido pendiente.</label></form></div></div><div class="threee-actions"><button type="button" id="threee-continue" class="threee-secondary">Seguir comprando</button><button type="button" id="threee-go-checkout" class="threee-primary">Continuar con pago y envío</button></div></div>
-        <div id="threee-cart-step-two" class="threee-step" hidden><form id="threee-checkout"><div class="threee-cart-columns"><div><h3>Pago y envío</h3><label class="threee-field">Método de pago *<select name="payment" required><option value="">Elegí cómo querés pagar</option><option value="card">Tarjeta / Mercado Pago · 3 cuotas sin interés</option><option value="transfer">Transferencia · 20% OFF</option><option value="cash">Efectivo · 20% OFF</option></select></label><div id="threee-payment-benefit" class="threee-muted">Elegí un medio para ver sus beneficios.</div><label class="threee-field">Cupón de descuento<div style="display:flex;gap:8px"><input id="threee-coupon-code" placeholder="Ingresá tu código"><button type="button" id="threee-apply-coupon" class="threee-secondary">Aplicar</button></div></label><label class="threee-field">Método de envío *<select name="delivery" required><option value="">Elegí una opción</option><option value="pickup">Retiro a coordinar</option><option value="shipping">Envío a domicilio</option><option value="meeting">Punto de encuentro</option></select></label><div id="threee-shipping-fields" hidden><label class="threee-field">Provincia *<input name="province"></label><label class="threee-field">Localidad *<input name="city"></label><label class="threee-field">Dirección y altura *<input name="address"></label><label class="threee-field">Código postal<input name="postalCode"></label></div><div id="threee-pickup-city"><label class="threee-field">Localidad *<input name="city" placeholder="Ej. La Paz, Mendoza"></label></div><label class="threee-field">Observaciones<textarea name="notes"></textarea></label></div><div><div class="threee-summary-box"><h3>Tu pedido</h3><div id="threee-checkout-summary"></div><p class="threee-muted">El envío se coordina y confirma con 3Estrellas. No se cobra en esta pantalla.</p></div></div></div><div class="threee-actions"><button type="button" id="threee-back-cart" class="threee-secondary">Volver al carrito</button><button type="submit" id="threee-submit-order" class="threee-primary">Enviar pedido</button></div></form></div><div id="threee-order-success" hidden></div>
+        <div id="threee-cart-step-two" class="threee-step" hidden><form id="threee-checkout"><input type="hidden" name="customerName"><input type="hidden" name="customerPhone"><input type="checkbox" name="recoveryConsent" hidden><div class="threee-cart-columns"><div><h3>Pago y envío</h3><label class="threee-field">Método de pago *<select name="payment" required><option value="">Elegí cómo querés pagar</option><option value="card">Tarjeta / Mercado Pago · 3 cuotas sin interés</option><option value="transfer">Transferencia · 20% OFF</option><option value="cash">Efectivo · 20% OFF</option></select></label><div id="threee-payment-benefit" class="threee-muted">Elegí un medio para ver sus beneficios.</div><label class="threee-field">Cupón de descuento<div style="display:flex;gap:8px"><input id="threee-coupon-code" placeholder="Ingresá tu código"><button type="button" id="threee-apply-coupon" class="threee-secondary">Aplicar</button></div></label><label class="threee-field">Método de envío *<select name="delivery" required><option value="">Elegí una opción</option><option value="pickup">Retiro a coordinar</option><option value="shipping">Envío a domicilio</option><option value="meeting">Punto de encuentro</option></select></label><label class="threee-field">Localidad *<input name="city" placeholder="Ej. La Paz, Mendoza"></label><div id="threee-shipping-fields" hidden><label class="threee-field">Provincia *<input name="province"></label><label class="threee-field">Dirección y altura *<input name="address"></label><label class="threee-field">Código postal<input name="postalCode"></label></div><label class="threee-field">Observaciones<textarea name="notes"></textarea></label></div><div><div class="threee-summary-box"><h3>Tu pedido</h3><div id="threee-checkout-summary"></div><p class="threee-muted">El envío se coordina y confirma con 3Estrellas. No se cobra en esta pantalla.</p></div></div></div><div class="threee-actions"><button type="button" id="threee-back-cart" class="threee-secondary">Volver al carrito</button><button type="submit" id="threee-submit-order" class="threee-primary">Enviar pedido</button></div></form></div><div id="threee-order-success" hidden></div>
       </section>`;
 
     overlay.addEventListener("click", event => {
@@ -526,10 +527,9 @@
   }
 
   function openCart() {
-    fillCheckoutContact();
-    if (cart.length) trackRecovery("checkout_started");
-    document.querySelector("#threee-cart-overlay")?.classList.add("open");
-    renderCart();
+    fillCheckoutContact();showCartStep(1);
+    if(cart.length)trackRecovery("checkout_started");
+    document.querySelector("#threee-cart-overlay")?.classList.add("open");renderCart();
   }
 
   function closeCart() {
@@ -566,8 +566,8 @@
     const benefit=document.querySelector("#threee-payment-benefit");
     if(benefit)benefit.textContent=payment==="card"?"Tarjeta / Mercado Pago: 3 cuotas sin interés.":payment==="transfer"?"Transferencia: 20% de descuento.":payment==="cash"?"Efectivo: 20% de descuento.":"Elegí un medio para ver sus beneficios.";
     const delivery=document.querySelector('#threee-checkout [name="delivery"]')?.value||"";
-    const shipping=document.querySelector("#threee-shipping-fields"),pickup=document.querySelector("#threee-pickup-city");
-    if(shipping)shipping.hidden=delivery!=="shipping";if(pickup)pickup.hidden=delivery==="shipping";
+    const shipping=document.querySelector("#threee-shipping-fields");
+    if(shipping)shipping.hidden=delivery!=="shipping";
     const city=document.querySelector('#threee-checkout [name="city"]');if(city)city.required=delivery!=="shipping";
     ["province","address"].forEach(name=>{const el=document.querySelector('#threee-checkout [name="'+name+'"]');if(el)el.required=delivery==="shipping";});
     itemsEl.querySelectorAll("[data-cart-action]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.id,action=button.dataset.cartAction;if(action==="plus")changeQuantity(id,1);if(action==="minus")changeQuantity(id,-1);if(action==="remove"){cart=cart.filter(item=>cartKey(item)!==id);saveCart();renderCart();}}));
