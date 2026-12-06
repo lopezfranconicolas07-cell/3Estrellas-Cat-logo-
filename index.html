@@ -271,7 +271,7 @@ footer{background:#111114;color:#d4d0dc;border:0;padding:30px 15px}
 <main class="storefront">
   <section class="hero" id="homeHero" aria-label="Presentación 3Estrellas">
     <div class="hero-media" id="heroMedia"><div class="hero-placeholder"><span>3E / STREET CULTURE</span></div></div>
-    <div class="hero-copy" id="heroCopy"><p class="eyebrow">3ESTRELLAS · STREETWEAR</p><h1>VESTITE<br>A TU MANERA.</h1><p>Prendas con identidad. Encontrá tu próximo outfit.</p><a class="hero-cta" href="#featured">DESCUBRIR 3E</a></div>
+    <div class="hero-copy" id="heroCopy"><p class="eyebrow">3ESTRELLAS · STREETWEAR</p><h1>VESTITE<br>A TU MANERA.</h1><p>Prendas con identidad. Encontrá tu próximo outfit.</p><a class="hero-cta" href="#featuredSection">DESCUBRIR 3E</a></div>
     <div class="hero-controls" id="heroControls"><button type="button" id="heroPrev" aria-label="Imagen anterior">‹</button><div id="heroDots"></div><button type="button" id="heroNext" aria-label="Imagen siguiente">›</button></div>
   </section>
   <section class="product-section" id="featuredSection">
@@ -401,7 +401,7 @@ function renderHome(){
  document.querySelector("#catalogCount").textContent=products.length+" PRENDAS";
 }
 function openCatalog(category){
- const section=document.querySelector("#catalogSection");section.classList.add("is-open");section.scrollIntoView({behavior:"smooth",block:"start"});
+ const section=document.querySelector("#catalogSection");section.classList.add("is-open");section.style.display="block";section.scrollIntoView({behavior:"smooth",block:"start"});
  if(category){selected=category;renderFilters();render();}
 }
 document.querySelector("#heroPrev").addEventListener("click",()=>{const slides=currentSlides();if(!slides.length)return;activeHeroIndex=(activeHeroIndex-1+slides.length)%slides.length;renderHero();});
@@ -543,6 +543,7 @@ filtersEl.addEventListener("click", event => {
 
 document.querySelector("#search").addEventListener("input", event => {
   searchTerm = event.target.value.trim();
+  if(searchTerm) openCatalog();
   render();
 });
 
