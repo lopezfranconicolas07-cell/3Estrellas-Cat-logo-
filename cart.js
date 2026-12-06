@@ -5,6 +5,8 @@
   "use strict";
 
   const STORAGE_KEY = "3e_cart_v1";
+  const CART_TTL_MS = 48 * 60 * 60 * 1000;
+  const CLUB_CONTACT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
   let cart = loadCart();
   let whatsappNumber = window.THREEE_WHATSAPP || "";
   let activePromotions = [];
@@ -94,8 +96,19 @@
 
   function loadCart() {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-      return Array.isArray(saved) ? saved : [];
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (Array.isArray(saved)) {
+        if (saved.length) localStorage.setItem(STORAGE_KEY, JSON.stringify({items:saved,updatedAt:Date.now()}));
+        return saved;
+      }
+      if (!saved || !Array.isArray(saved.items)) return [];
+      if (Date.now() - Number(saved.updatedAt || 0) >= CART_TTL_MS) {
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(RECOVERY_SESSION_KEY);
+        localStorage.removeItem(RECOVERY_STARTED_KEY);
+        return [];
+      }
+      return saved.items;
     } catch (_) {
       return [];
     }
@@ -104,7 +117,7 @@
   function getClubContact() {
     try {
       const saved = JSON.parse(localStorage.getItem(CLUB_CONTACT_KEY) || "null");
-      if (!saved || !saved.phone || Date.now() - Number(saved.savedAt || 0) >= CLUB_INTERVAL_MS) {
+      if (!saved || !saved.phone || Date.now() - Number(saved.savedAt || 0) >= CLUB_CONTACT_TTL_MS) {
         localStorage.removeItem(CLUB_CONTACT_KEY);
         return null;
       }
@@ -124,7 +137,7 @@
   }
 
   function saveCart() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({items:cart,updatedAt:Date.now()}));
     updateCartBadge();
     if (cart.length) trackRecovery("cart_updated");
   }
@@ -423,6 +436,7 @@
     recoveryForm.elements.customerPhone.addEventListener("blur",saveRecoveryContact);
     recoveryForm.elements.customerPhone.addEventListener("change",saveRecoveryContact);
     recoveryForm.elements.recoveryConsent.addEventListener("change",saveRecoveryContact);
+    createClubInterface();
     updateCartBadge();
     fillCheckoutContact();
     renderCart();
@@ -430,21 +444,21 @@
 
   function createClubInterface() {
     if (document.querySelector("#threee-club-overlay")) return;
-    getClubContact(); // Limpia el teléfono local cuando ya pasaron 36 horas.
+    getClubContact(); // Conserva el WhatsApp durante siete días.
     const style = document.createElement("style");
     style.textContent = `
       #threee-club-overlay{position:fixed;inset:0;z-index:10020;display:none;align-items:center;justify-content:center;padding:18px;background:#050509df;backdrop-filter:blur(9px)}
       #threee-club-overlay.open{display:flex}
-      #threee-club-card{position:relative;width:min(100%,420px);padding:27px 22px 22px;background:radial-gradient(ellipse at 85% 0%,#6240a833,transparent 45%),#111019;border:1px solid #4a3b65;border-radius:12px;box-shadow:0 24px 90px #000b;color:#fff;font-family:Arial,sans-serif}
+      #threee-club-card{position:relative;width:min(100%,380px);padding:22px 19px 17px;background:radial-gradient(ellipse at 85% 0%,#6240a833,transparent 45%),#111019;border:1px solid #4a3b65;border-radius:12px;box-shadow:0 24px 90px #000b;color:#fff;font-family:Arial,sans-serif}
       #threee-club-close{position:absolute;right:10px;top:9px;width:34px;height:34px;border-radius:50%;background:#24202d;border:1px solid #51445e;color:#fff;font-size:21px;padding:0}
       #threee-club-kicker{font-size:11px;letter-spacing:3px;color:#c4b5fd;font-weight:900}
-      #threee-club-card h2{font-size:30px;line-height:1;margin:10px 0 9px;letter-spacing:-1px}
-      #threee-club-card p{font-size:13px;line-height:1.55;color:#c9c4d2;margin:0 0 18px}
-      #threee-club-card label{display:block;margin:12px 0 5px;font-size:12px;color:#e8e3f0;font-weight:700}
-      #threee-club-card input[type=text],#threee-club-card input[type=tel]{width:100%;padding:14px;border-radius:6px;border:1px solid #51445e;background:#09080e;color:#fff;font:inherit;font-size:16px}
-      #threee-club-card .club-consent{display:flex;gap:9px;align-items:flex-start;margin:15px 0;color:#c9c4d2;font-size:11px;line-height:1.45;font-weight:400}
+      #threee-club-card h2{font-size:26px;line-height:1;margin:8px 0 7px;letter-spacing:-1px}
+      #threee-club-card p{font-size:12px;line-height:1.4;color:#c9c4d2;margin:0 0 12px}
+      #threee-club-card label{display:block;margin:9px 0 4px;font-size:11px;color:#e8e3f0;font-weight:700}
+      #threee-club-card input[type=text],#threee-club-card input[type=tel]{width:100%;padding:11px;border-radius:6px;border:1px solid #51445e;background:#09080e;color:#fff;font:inherit;font-size:16px}
+      #threee-club-card .club-consent{display:flex;gap:8px;align-items:flex-start;margin:9px 0;color:#c9c4d2;font-size:10px;line-height:1.35;font-weight:400}
       #threee-club-card .club-consent input{margin:2px 0 0;accent-color:#8b5cf6}
-      #threee-club-submit{width:100%;padding:15px;border:0;border-radius:6px;background:#7547d8;color:#fff;font-weight:900;letter-spacing:.7px}
+      #threee-club-submit{width:100%;padding:12px;border:0;border-radius:6px;background:#7547d8;color:#fff;font-weight:900;letter-spacing:.7px}
       #threee-club-skip{display:block;margin:12px auto 0;padding:7px;background:transparent;border:0;color:#aaa2b2;font-size:12px}
       #threee-club-note{font-size:10px!important;color:#91899e!important;text-align:center;margin:12px 0 0!important}
     `;
@@ -456,18 +470,18 @@
         <button type="button" id="threee-club-close" aria-label="Cerrar">×</button>
         <div id="threee-club-kicker">3ESTRELLAS PRESENTA</div>
         <h2 id="threee-club-title">3E CLUB ☆</h2>
-        <p>¿Querés estar un paso adelante? Recibí nuevos ingresos, novedades y descuentos exclusivos de 3Estrellas.</p>
+        <p>Nuevos ingresos y beneficios exclusivos de 3E, directo a tu WhatsApp.</p>
         <form id="threee-club-form">
           <label for="threee-club-name">Nombre (opcional)</label>
           <input id="threee-club-name" name="name" type="text" maxlength="100" autocomplete="name" placeholder="Tu nombre">
           <label for="threee-club-phone">Tu WhatsApp</label>
           <input id="threee-club-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required placeholder="Ej. 261 123 4567">
-          <label class="club-consent"><input type="checkbox" name="marketingConsent" required><span>Quiero recibir novedades, nuevos ingresos y descuentos exclusivos de 3Estrellas por WhatsApp. Puedo darme de baja cuando quiera.</span></label>
-          <label class="club-consent"><input type="checkbox" name="recoveryConsent"><span>También autorizo un único mensaje por WhatsApp si dejo un carrito pendiente, para ayudarme a completar el pedido.</span></label>
+          <label class="club-consent"><input type="checkbox" name="marketingConsent" required><span>Quiero recibir novedades y ofertas de 3E.</span></label>
+          <label class="club-consent"><input type="checkbox" name="recoveryConsent"><span>Acepto un único recordatorio si dejo un carrito pendiente.</span></label>
           <button id="threee-club-submit" type="submit">QUIERO SER PARTE ☆</button>
         </form>
         <button type="button" id="threee-club-skip">Ahora no, gracias</button>
-        <p id="threee-club-note">Tu número se guarda para asociarlo a tu carrito y facilitar tu pedido.</p>
+        <p id="threee-club-note">Guardamos tu WhatsApp durante 7 días para facilitar tu compra.</p>
       </section>`;
     document.body.appendChild(overlay);
     const close = () => overlay.classList.remove("open");
