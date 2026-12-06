@@ -342,32 +342,39 @@
     style.textContent = `
       #threee-cart-button{position:fixed;right:16px;bottom:18px;z-index:9998;background:#8b5cf6;color:#fff;border:0;border-radius:999px;padding:14px 18px;font-weight:800;box-shadow:0 8px 28px #0007;cursor:pointer}
       #threee-cart-count{display:inline-flex;min-width:22px;height:22px;align-items:center;justify-content:center;border-radius:50%;background:#fff;color:#24143b;margin-left:7px;font-size:12px}
-      #threee-cart-overlay{position:fixed;inset:0;background:#0009;z-index:9999;display:none;align-items:flex-end;justify-content:center;padding:12px}
+      #threee-cart-overlay{position:fixed;inset:0;background:#fff;z-index:10030;display:none;align-items:stretch;justify-content:center;padding:0}
       #threee-cart-overlay.open{display:flex}
-      #threee-cart-panel{background:#17131c;color:#f5f3f7;border:1px solid #3a3045;border-radius:20px 20px 14px 14px;width:min(100%,620px);max-height:92vh;overflow:auto;padding:20px;font-family:Arial,sans-serif;box-shadow:0 20px 70px #0009}
-      #threee-cart-panel h2{margin:0 0 5px;font-size:23px}
-      #threee-cart-panel .threee-muted{color:#aaa2b2;font-size:13px}
-      #threee-cart-panel .threee-line{display:flex;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid #342b3d}
-      #threee-cart-panel .threee-line img{width:64px;height:76px;object-fit:cover;border-radius:9px;background:#29222f}
-      #threee-cart-panel .threee-details{flex:1;min-width:0}
+      #threee-cart-panel{background:#fff;color:#17131c;width:100%;height:100%;max-height:100dvh;overflow:auto;padding:clamp(16px,4vw,32px);font-family:'DM Sans',Arial,sans-serif}
+      #threee-cart-panel h2{margin:0 0 5px;font-size:25px;color:#111}
+      #threee-cart-panel .threee-muted{color:#77717f;font-size:13px}
+      #threee-cart-panel .threee-line{display:flex;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid #e8e6ed}
+      #threee-cart-panel .threee-line img{width:76px;height:88px;object-fit:cover;background:#f2f0f4}
+      #threee-cart-panel .threee-details{flex:1;min-width:0;color:#17131c}
       #threee-cart-panel .threee-details strong{display:block;margin-bottom:4px}
-      #threee-cart-panel .threee-price-card{font-size:13px;color:#fff;margin-top:7px}
-      #threee-cart-panel .threee-price-card strong{display:inline;color:#c4b5fd}
-      #threee-cart-panel .threee-price-transfer{font-size:13px;color:#ddd;margin-top:4px}
-      #threee-cart-panel .threee-price-transfer strong{display:inline;color:#86efac}
-      #threee-cart-panel .threee-qty{display:flex;align-items:center;gap:10px;margin-top:8px}
-      #threee-cart-panel .threee-qty button{padding:5px 11px;border-radius:8px;background:#29222f;color:#fff;border:1px solid #51445e}
-      #threee-cart-panel .threee-field{display:block;margin-top:12px;font-size:13px;color:#ddd}
-      #threee-cart-panel input,#threee-cart-panel select,#threee-cart-panel textarea{display:block;width:100%;margin-top:5px;padding:12px;border-radius:9px;border:1px solid #51445e;background:#0f0c13;color:#fff;font:inherit}
+      #threee-cart-panel .threee-price-card{font-size:13px;color:#333;margin-top:7px}
+      #threee-cart-panel .threee-price-card strong{display:inline;color:#6d42d8}
+      #threee-cart-panel .threee-price-transfer{font-size:13px;color:#555;margin-top:4px}
+      #threee-cart-panel .threee-price-transfer strong{display:inline;color:#18834a}
+      #threee-cart-panel .threee-qty{display:flex;align-items:center;gap:9px;margin-top:8px}
+      #threee-cart-panel .threee-qty button{padding:5px 11px;border-radius:4px;background:#f4f1f8;color:#17131c;border:1px solid #ddd6e8}
+      #threee-cart-panel .threee-field{display:block;margin-top:12px;font-size:13px;color:#333}
+      #threee-cart-panel input,#threee-cart-panel select,#threee-cart-panel textarea{display:block;width:100%;margin-top:5px;padding:13px;border-radius:4px;border:1px solid #d8d4de;background:#fff;color:#17131c;font:inherit}
       #threee-cart-panel textarea{min-height:70px;resize:vertical}
-      #threee-cart-panel .threee-actions{display:flex;gap:9px;margin-top:16px}
-      #threee-cart-panel .threee-actions button{flex:1;padding:13px;border-radius:10px;border:0;font-weight:800;cursor:pointer}
+      #threee-cart-panel .threee-actions{display:flex;gap:9px;margin-top:18px}
+      #threee-cart-panel .threee-actions button{flex:1;padding:14px;border-radius:4px;border:0;font-weight:800;cursor:pointer;white-space:normal}
       #threee-cart-panel .threee-primary{background:#8b5cf6;color:white}
-      #threee-cart-panel .threee-secondary{background:#29222f;color:white;border:1px solid #51445e!important}
-      #threee-cart-panel .threee-total{display:flex;justify-content:space-between;gap:12px;padding:14px 0;font-weight:800}
-      #threee-cart-panel .threee-empty{padding:28px 4px;text-align:center;color:#aaa2b2}
-      @media(min-width:600px){#threee-cart-overlay{align-items:center}#threee-cart-panel{border-radius:18px}}
+      #threee-cart-panel .threee-secondary{background:#fff;color:#17131c;border:1px solid #222!important}
+      #threee-cart-panel .threee-total{display:flex;justify-content:space-between;gap:12px;padding:12px 0;font-weight:800;border-bottom:1px solid #eee}
+      #threee-cart-panel .threee-empty{padding:28px 4px;text-align:center;color:#777}
+      #threee-cart-panel .threee-step{max-width:980px;margin:0 auto}
+      #threee-cart-panel .threee-summary-box{background:#f7f5fa;padding:16px;margin-top:18px}
+      #threee-cart-panel .threee-success{text-align:center;max-width:520px;margin:12vh auto;padding:30px 18px}
+      #threee-cart-panel .threee-order-number{font-size:24px;font-weight:900;color:#6d42d8;margin:16px 0}
+      #threee-cart-panel [hidden]{display:none!important}
+      @media(min-width:700px){#threee-cart-panel .threee-step{padding:20px 5vw}#threee-cart-panel .threee-cart-columns{display:grid;grid-template-columns:1.1fr .9fr;gap:34px}}
+      @media(max-width:600px){#threee-cart-button{right:12px;bottom:calc(12px + env(safe-area-inset-bottom));min-height:48px;padding:12px 16px}#threee-cart-overlay{padding:0;align-items:stretch}#threee-cart-panel{width:100%;max-height:100dvh;border-radius:0;padding:18px 15px calc(20px + env(safe-area-inset-bottom));overflow-y:auto}#threee-cart-panel .threee-actions{position:sticky;bottom:0;background:#fff;padding:12px 0 max(8px,env(safe-area-inset-bottom))}#threee-cart-panel .threee-actions button{min-height:48px}}
     `;
+
     document.head.appendChild(style);
 
     const button = document.createElement("button");
@@ -381,43 +388,11 @@
     overlay.id = "threee-cart-overlay";
     overlay.innerHTML = `
       <section id="threee-cart-panel" role="dialog" aria-modal="true" aria-labelledby="threee-cart-title">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
-          <div><h2 id="threee-cart-title">Tu pedido 3Estrellas</h2><div class="threee-muted">Revisá tus productos y completá tus datos.</div></div>
-          <button type="button" id="threee-close" class="threee-secondary" style="padding:9px 12px;border-radius:9px">Cerrar</button>
-        </div>
-        <div id="threee-cart-items"></div>
-        <form id="threee-checkout">
-          <h3 style="margin:18px 0 4px">Datos para coordinar la entrega</h3>
-          <label class="threee-field">Nombre y apellido *<input name="customerName" required autocomplete="name"></label>
-          <label class="threee-field">Tu WhatsApp *<input name="customerPhone" required type="tel" autocomplete="tel" placeholder="Ej. 261 123 4567"></label>
-          <label class="threee-muted" style="display:flex;gap:7px;align-items:flex-start;margin:-4px 0 12px;line-height:1.35"><input type="checkbox" name="recoveryConsent" style="display:inline-block;width:auto;margin:2px 0 0;accent-color:#8b5cf6"><span>Acepto un único WhatsApp si dejo el pedido pendiente.</span></label>
-          <label class="threee-field">Localidad *<input name="city" required placeholder="Ej. La Paz, Mendoza"></label>
-          <label class="threee-field">Entrega
-            <select name="delivery" required>
-              <option value="">Elegí una opción</option>
-              <option>Coordinar retiro</option>
-              <option>Envío a domicilio</option>
-              <option>Coordinar punto de encuentro</option>
-            </select>
-          </label>
-          <label class="threee-field threee-address-field" hidden>Dirección para el envío *<input name="address" autocomplete="street-address"></label>
-          <label class="threee-field">Forma de pago *
-            <select name="payment" required>
-              <option value="">Elegí cómo querés pagar</option>
-              <option value="card">Tarjeta / Mercado Pago (3 cuotas sin interés)</option>
-              <option value="transfer">Transferencia bancaria</option>
-              <option value="cash">Efectivo</option>
-            </select>
-          </label>
-          <label class="threee-field">Observaciones<textarea name="notes" placeholder="Talles, horarios u otra información..."></textarea></label>
-          <div id="threee-cart-summary" style="margin-top:18px;padding-top:12px;border-top:1px solid #3a3045"></div>
-          <div class="threee-actions">
-            <button type="button" id="threee-continue" class="threee-secondary">Seguir comprando</button>
-            <button type="submit" class="threee-primary">Enviar pedido por WhatsApp</button>
-          </div>
-          <p class="threee-muted" style="line-height:1.45">El pedido no se cobra en esta página. 3Estrellas confirmará disponibilidad y te enviará el link de pago o los datos para transferir.</p>
-        </form>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #eee;padding-bottom:15px;margin-bottom:20px"><div><div style="font-size:10px;letter-spacing:2px;color:#8b5cf6;font-weight:900">3ESTRELLAS</div><h2 id="threee-cart-title">Mi carrito</h2><div class="threee-muted" id="threee-cart-subtitle">Revisá tus prendas antes de continuar.</div></div><button type="button" id="threee-close" class="threee-secondary">× Cerrar</button></div>
+        <div id="threee-cart-step-one" class="threee-step"><div class="threee-cart-columns"><div><h3>Tus prendas</h3><div id="threee-cart-items"></div></div><div><div class="threee-summary-box"><h3>Resumen de compra</h3><div id="threee-cart-summary"></div><p class="threee-muted">Importes sin envío. El costo se informa según el destino.</p></div><form id="threee-contact-form"><h3>Tus datos</h3><label class="threee-field">Nombre y apellido *<input name="customerName" required autocomplete="name"></label><label class="threee-field">Teléfono / WhatsApp *<input name="customerPhone" required type="tel" autocomplete="tel" placeholder="Ej. 261 123 4567"></label><label class="threee-muted"><input type="checkbox" name="recoveryConsent"> Acepto recibir un único mensaje si dejo el pedido pendiente.</label></form></div></div><div class="threee-actions"><button type="button" id="threee-continue" class="threee-secondary">Seguir comprando</button><button type="button" id="threee-go-checkout" class="threee-primary">Continuar con pago y envío</button></div></div>
+        <div id="threee-cart-step-two" class="threee-step" hidden><form id="threee-checkout"><div class="threee-cart-columns"><div><h3>Pago y envío</h3><label class="threee-field">Método de pago *<select name="payment" required><option value="">Elegí cómo querés pagar</option><option value="card">Tarjeta / Mercado Pago · 3 cuotas sin interés</option><option value="transfer">Transferencia · 20% OFF</option><option value="cash">Efectivo · 20% OFF</option></select></label><div id="threee-payment-benefit" class="threee-muted">Elegí un medio para ver sus beneficios.</div><label class="threee-field">Cupón de descuento<div style="display:flex;gap:8px"><input id="threee-coupon-code" placeholder="Ingresá tu código"><button type="button" id="threee-apply-coupon" class="threee-secondary">Aplicar</button></div></label><label class="threee-field">Método de envío *<select name="delivery" required><option value="">Elegí una opción</option><option value="pickup">Retiro a coordinar</option><option value="shipping">Envío a domicilio</option><option value="meeting">Punto de encuentro</option></select></label><div id="threee-shipping-fields" hidden><label class="threee-field">Provincia *<input name="province"></label><label class="threee-field">Localidad *<input name="city"></label><label class="threee-field">Dirección y altura *<input name="address"></label><label class="threee-field">Código postal<input name="postalCode"></label></div><div id="threee-pickup-city"><label class="threee-field">Localidad *<input name="city" placeholder="Ej. La Paz, Mendoza"></label></div><label class="threee-field">Observaciones<textarea name="notes"></textarea></label></div><div><div class="threee-summary-box"><h3>Tu pedido</h3><div id="threee-checkout-summary"></div><p class="threee-muted">El envío se coordina y confirma con 3Estrellas. No se cobra en esta pantalla.</p></div></div></div><div class="threee-actions"><button type="button" id="threee-back-cart" class="threee-secondary">Volver al carrito</button><button type="submit" id="threee-submit-order" class="threee-primary">Enviar pedido</button></div></form></div><div id="threee-order-success" hidden></div>
       </section>`;
+
     overlay.addEventListener("click", event => {
       if (event.target === overlay) closeCart();
     });
@@ -425,17 +400,12 @@
     document.querySelector("#threee-close").addEventListener("click", closeCart);
     document.querySelector("#threee-continue").addEventListener("click", closeCart);
     document.querySelector("#threee-checkout").addEventListener("submit", submitOrder);
+    document.querySelector("#threee-go-checkout").addEventListener("click",goToCheckout);
+    document.querySelector("#threee-back-cart").addEventListener("click",()=>showCartStep(1));
     document.querySelector("#threee-checkout [name=\"payment\"]").addEventListener("change",renderCart);
-    const deliverySelect=document.querySelector("#threee-checkout [name=\"delivery\"]");
-    deliverySelect.addEventListener("change",()=>{
-      const addressField=document.querySelector(".threee-address-field");
-      const addressInput=addressField.querySelector("input");
-      const needsAddress=deliverySelect.value==="Envío a domicilio";
-      addressField.hidden=!needsAddress;
-      addressInput.required=needsAddress;
-      if(!needsAddress)addressInput.value="";
-    });
-    const recoveryForm=document.querySelector("#threee-checkout");
+    document.querySelector("#threee-checkout [name=\"delivery\"]").addEventListener("change",renderCart);
+    document.querySelector("#threee-apply-coupon").addEventListener("click",()=>{appliedCoupon=document.querySelector("#threee-coupon-code").value.trim().toUpperCase();renderCart();});
+    const recoveryForm=document.querySelector("#threee-contact-form");
     let recoverySaveTimer=null;
     let lastSavedRecoveryContact="";
     const saveRecoveryContact=()=>{
