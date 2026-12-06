@@ -488,6 +488,9 @@ button{
     </div>
 
 
+    <label for="description">Descripción de la prenda</label>
+    <textarea id="description" rows="3" placeholder="Contá en 2 o 3 renglones qué hace especial a esta prenda."></textarea>
+
     <input id="stock" type="checkbox" checked hidden>
 
 
@@ -854,7 +857,8 @@ function reset(){
     "installments",
     "transferPrice",
     "size",
-    "imageUrl"
+    "imageUrl",
+    "description"
   ]
   .forEach(
     id => $(id).value = ""
@@ -923,6 +927,8 @@ window.editProduct = id => {
 
   $("imageUrl").value =
     p.image || "";
+
+  $("description").value = p.description || "";
 
 
   $("stock").checked =
@@ -1088,6 +1094,9 @@ async () => {
       $("transferPrice")
         .value
         .trim(),
+
+    description:
+      $("description").value.trim(),
 
     size_stock: collectSizeStock(),
     size: Object.keys(collectSizeStock()).join(" / "),
