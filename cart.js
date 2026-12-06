@@ -245,7 +245,6 @@
     else cart.push({ ...product, quantity: 1 });
     saveCart();
     renderCart();
-    openCart();
   }
 
   function cartKey(item){return String(item.id)+"::"+String(item.size||"");}
