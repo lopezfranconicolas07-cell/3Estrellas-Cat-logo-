@@ -638,6 +638,34 @@ $("sizeStockEditor").addEventListener("input",event=>{const input=event.target.c
 $("sizeStockEditor").addEventListener("click",event=>{const button=event.target.closest("[data-remove-size]");if(!button)return;delete editingSizeStock[button.dataset.removeSize];renderSizeStockEditor(editingSizeStock);});
 function collectSizeStock(){const result={};$("sizeStockEditor").querySelectorAll("[data-size-qty]").forEach(input=>result[input.dataset.sizeQty]=Math.max(0,Math.floor(Number(input.value)||0)));return result;}
 
+
+let homeAdmin={heroSlides:[],featuredProductIds:[],showFeatured:true,showLatest:true,showCategories:true,showCatalog:true};
+async function loadHomepageSettingsAdmin(){
+ const result=await sb.from("storefront_settings").select("settings").eq("id","homepage").maybeSingle();
+ if(result.error){status($("homepageStatus"),result.error.message);return;}
+ homeAdmin={heroSlides:[],featuredProductIds:[],showFeatured:true,showLatest:true,showCategories:true,showCatalog:true,...(result.data?.settings||{})};
+ const host=$("homeSlidesEditor");host.innerHTML="";
+ for(let i=0;i<3;i++){
+  const slide=homeAdmin.heroSlides[i]||{};
+  host.insertAdjacentHTML("beforeend",'<div class="home-slide-card"><h3>Banner '+(i+1)+'</h3><label>Imagen (URL directa)</label><input id="homeImage'+i+'" type="url" value="'+esc(slide.image||"")+'" placeholder="https://i.postimg.cc/..."><label>Título</label><input id="homeTitle'+i+'" value="'+esc(slide.title||"")+'" placeholder="VESTITE A TU MANERA"><label>Texto secundario</label><input id="homeSubtitle'+i+'" value="'+esc(slide.subtitle||"")+'" placeholder="Prendas con identidad"><label>Texto del botón</label><input id="homeCta'+i+'" value="'+esc(slide.cta||"")+'" placeholder="DESCUBRIR 3E"><label>Categoría destino (opcional)</label><input id="homeCategory'+i+'" value="'+esc(slide.category||"")+'" placeholder="Remeras / Baggy"></div>');
+ }
+ $("homeEditorialImage").value=homeAdmin.editorialImageUrl||"";
+ $("homeShowFeatured").checked=homeAdmin.showFeatured!==false;
+ $("homeShowLatest").checked=homeAdmin.showLatest!==false;
+ $("homeShowCategories").checked=homeAdmin.showCategories!==false;
+ $("homeShowCatalog").checked=homeAdmin.showCatalog!==false;
+ $("homeFeaturedProducts").className="home-product-picker";
+ $("homeFeaturedProducts").innerHTML=products.map(p=>'<label class="home-product-option"><input type="checkbox" value="'+esc(p.id)+'" '+(homeAdmin.featuredProductIds.map(String).includes(String(p.id))?'checked':'')+'>'+(p.image?'<img src="'+esc(p.image)+'" alt="">':'')+'<span>'+esc(p.name)+'<br>'+esc(p.category)+'</span></label>').join("");
+}
+$("saveHomepageBtn").addEventListener("click",async()=>{
+ const slides=[];
+ for(let i=0;i<3;i++){const image=$("homeImage"+i).value.trim();if(image)slides.push({image,title:$("homeTitle"+i).value.trim(),subtitle:$("homeSubtitle"+i).value.trim(),cta:$("homeCta"+i).value.trim(),category:$("homeCategory"+i).value.trim()});}
+ const settings={heroSlides:slides,editorialImageUrl:$("homeEditorialImage").value.trim(),featuredProductIds:Array.from($("homeFeaturedProducts").querySelectorAll("input:checked")).map(x=>Number(x.value)),showFeatured:$("homeShowFeatured").checked,showLatest:$("homeShowLatest").checked,showCategories:$("homeShowCategories").checked,showCatalog:$("homeShowCatalog").checked};
+ const result=await sb.from("storefront_settings").upsert({id:"homepage",settings,updated_at:new Date().toISOString()},{onConflict:"id"});
+ if(result.error){status($("homepageStatus"),"No se pudo guardar: "+result.error.message);return;}
+ status($("homepageStatus"),"Página principal guardada correctamente.",true);
+});
+
 function switchAdminTab(tab){
   if(tab === "edit" && !$("productId").value) return;
   currentAdminTab = tab;
@@ -658,6 +686,7 @@ function switchAdminTab(tab){
     $("editorDescription").textContent = "Modificá los datos necesarios y guardá los cambios.";
   }
   if(tab === "analytics") loadAnalytics();
+  if(tab === "homepage") loadHomepageSettingsAdmin();
   if(tab === "promotions") loadPromotions();
   if(tab === "recovery") loadRecoverySessions();
 }
