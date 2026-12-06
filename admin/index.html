@@ -267,6 +267,7 @@ button{
 .size-stock-add{display:grid;grid-template-columns:1fr auto;gap:8px}
 @media(max-width:520px){.size-stock-row{grid-template-columns:1fr 85px auto}.size-stock-add{grid-template-columns:1fr auto}}
 @media(max-width:520px){.analytics-grid{gap:7px}.metric{padding:10px 8px}.metric strong{font-size:20px}.metric span{font-size:10px}}
+.home-toggles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.home-toggles label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);padding:10px;border-radius:9px}.home-toggles input{width:18px;height:18px}.home-product-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:340px;overflow:auto}.home-product-option{display:flex;align-items:center;gap:8px;border:1px solid var(--line);padding:8px;border-radius:9px}.home-product-option input{width:18px;height:18px}.home-product-option img{width:42px;height:50px;object-fit:cover}.home-slide-card{border:1px solid var(--line);padding:12px;border-radius:10px;margin:10px 0}.home-slide-card input{margin-bottom:7px}@media(max-width:600px){.home-toggles,.home-product-picker{grid-template-columns:1fr}}
 </style>
 </head>
 
@@ -344,7 +345,23 @@ button{
     <button type="button" data-tab="recovery">Carritos</button>
   </nav>
 
-  <section class="card admin-page" id="analyticsCard" data-page="analytics">
+  <section class="card admin-page hidden" id="homepagePage" data-page="homepage">
+<h2>Diseño de la página principal</h2>
+<p class="page-description">Administrá los banners y elegí qué productos aparecen destacados en la tienda.</p>
+<h2>Banners principales</h2><div id="homeSlidesEditor"></div>
+<label>Imagen de inspiración de outfits</label><input id="homeEditorialImage" type="url" placeholder="URL directa de imagen">
+<h2 style="margin-top:22px">Productos destacados</h2><div id="homeFeaturedProducts"></div>
+<h2 style="margin-top:22px">Secciones visibles</h2>
+<div class="home-toggles">
+<label><input type="checkbox" id="homeShowFeatured" checked> Productos destacados</label>
+<label><input type="checkbox" id="homeShowLatest" checked> Nuevos ingresos</label>
+<label><input type="checkbox" id="homeShowCategories" checked> Categorías</label>
+<label><input type="checkbox" id="homeShowCatalog" checked> Catálogo completo</label>
+</div>
+<div class="actions"><button class="primary" id="saveHomepageBtn" type="button">Guardar página principal</button></div>
+<div id="homepageStatus" class="status hidden"></div>
+</section>
+<section class="card admin-page" id="analyticsCard" data-page="analytics">
     <div class="topbar">
       <div><h2 style="margin:0 0 4px">Estadísticas de productos</h2><div class="muted">Qué prendas están despertando más interés.</div></div>
       <select id="analyticsRange" style="width:auto;min-width:130px"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option></select>
