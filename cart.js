@@ -498,7 +498,7 @@
           <input id="threee-club-name" name="name" type="text" maxlength="100" autocomplete="name" placeholder="Tu nombre">
           <label for="threee-club-phone">Tu WhatsApp</label>
           <input id="threee-club-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required placeholder="Ej. 261 123 4567">
-          <label class="club-consent"><input type="checkbox" name="marketingConsent" required><span>Quiero recibir novedades y ofertas de 3E.</span></label>
+          <label class="club-consent"><input type="checkbox" name="marketingConsent"><span>Quiero recibir novedades y ofertas de 3E.</span></label>
           <label class="club-consent"><input type="checkbox" name="recoveryConsent"><span>Acepto un único recordatorio si dejo un carrito pendiente.</span></label>
           <button id="threee-club-submit" type="submit">QUIERO SER PARTE ☆</button>
         </form>
@@ -506,6 +506,11 @@
         <p id="threee-club-note">Guardamos tu WhatsApp durante 7 días para facilitar tu compra.</p>
       </section>`;
     document.body.appendChild(overlay);
+    const existingContact = getClubContact();
+    if (existingContact) {
+      overlay.querySelector("#threee-club-phone").value = existingContact.phone;
+      if (existingContact.name) overlay.querySelector("#threee-club-name").value = existingContact.name;
+    }
     const close = () => overlay.classList.remove("open");
     const dismiss = () => {
       localStorage.setItem(CLUB_LAST_SHOWN_KEY, String(Date.now()));
