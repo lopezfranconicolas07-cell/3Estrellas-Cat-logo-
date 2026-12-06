@@ -356,7 +356,7 @@
           <h3 style="margin:18px 0 4px">Datos para coordinar la entrega</h3>
           <label class="threee-field">Nombre y apellido *<input name="customerName" required autocomplete="name"></label>
           <label class="threee-field">Tu WhatsApp *<input name="customerPhone" required type="tel" autocomplete="tel" placeholder="Ej. 261 123 4567"></label>
-          <label class="threee-muted" style="display:flex;gap:7px;align-items:flex-start;margin:-4px 0 12px;line-height:1.35"><input type="checkbox" name="recoveryConsent" style="width:auto;margin:2px 0 0;accent-color:#8b5cf6"><span>Acepto un único WhatsApp si dejo el pedido pendiente.</span></label>
+          <label class="threee-muted" style="display:flex;gap:7px;align-items:flex-start;margin:-4px 0 12px;line-height:1.35"><input type="checkbox" name="recoveryConsent" style="display:inline-block;width:auto;margin:2px 0 0;accent-color:#8b5cf6"><span>Acepto un único WhatsApp si dejo el pedido pendiente.</span></label>
           <label class="threee-field">Localidad *<input name="city" required placeholder="Ej. La Paz, Mendoza"></label>
           <label class="threee-field">Entrega
             <select name="delivery" required>
@@ -422,6 +422,7 @@
     recoveryForm.elements.customerPhone.addEventListener("input",saveRecoveryContact);
     recoveryForm.elements.customerPhone.addEventListener("blur",saveRecoveryContact);
     recoveryForm.elements.customerPhone.addEventListener("change",saveRecoveryContact);
+    recoveryForm.elements.recoveryConsent.addEventListener("change",saveRecoveryContact);
     updateCartBadge();
     fillCheckoutContact();
     renderCart();
