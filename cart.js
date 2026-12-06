@@ -570,7 +570,7 @@
     const delivery=document.querySelector('#threee-checkout [name="delivery"]')?.value||"";
     const shipping=document.querySelector("#threee-shipping-fields");
     if(shipping)shipping.hidden=delivery!=="shipping";
-    const city=document.querySelector('#threee-checkout [name="city"]');if(city)city.required=delivery!=="shipping";
+    const city=document.querySelector('#threee-checkout [name="city"]');if(city)city.required=true;
     ["province","address"].forEach(name=>{const el=document.querySelector('#threee-checkout [name="'+name+'"]');if(el)el.required=delivery==="shipping";});
     itemsEl.querySelectorAll("[data-cart-action]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.id,action=button.dataset.cartAction;if(action==="plus")changeQuantity(id,1);if(action==="minus")changeQuantity(id,-1);if(action==="remove"){cart=cart.filter(item=>cartKey(item)!==id);saveCart();renderCart();}}));
   }
