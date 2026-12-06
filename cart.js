@@ -356,7 +356,7 @@
           <h3 style="margin:18px 0 4px">Datos para coordinar la entrega</h3>
           <label class="threee-field">Nombre y apellido *<input name="customerName" required autocomplete="name"></label>
           <label class="threee-field">Tu WhatsApp *<input name="customerPhone" required type="tel" autocomplete="tel" placeholder="Ej. 261 123 4567"></label>
-          <p class="threee-muted" style="margin:-8px 0 12px;line-height:1.45">Al ingresar tu WhatsApp, autorizás a 3Estrellas a enviarte un único mensaje si dejás este pedido pendiente, solo para ayudarte a completarlo. No enviaremos promociones.</p>
+          <label class="threee-muted" style="display:flex;gap:7px;align-items:flex-start;margin:-4px 0 12px;line-height:1.35"><input type="checkbox" name="recoveryConsent" style="width:auto;margin:2px 0 0;accent-color:#8b5cf6"><span>Acepto un único WhatsApp si dejo el pedido pendiente.</span></label>
           <label class="threee-field">Localidad *<input name="city" required placeholder="Ej. La Paz, Mendoza"></label>
           <label class="threee-field">Entrega
             <select name="delivery" required>
@@ -388,7 +388,6 @@
       if (event.target === overlay) closeCart();
     });
     document.body.appendChild(overlay);
-    createClubInterface();
     document.querySelector("#threee-close").addEventListener("click", closeCart);
     document.querySelector("#threee-continue").addEventListener("click", closeCart);
     document.querySelector("#threee-checkout").addEventListener("submit", submitOrder);
@@ -415,7 +414,7 @@
       recoverySaveTimer=setTimeout(()=>{
         if(signature===lastSavedRecoveryContact)return;
         lastSavedRecoveryContact=signature;
-        trackRecovery("checkout_started",{contact_opt_in:true,customer_name:customerName,customer_phone:customerPhone});
+        trackRecovery("checkout_started",{contact_opt_in:recoveryForm.elements.recoveryConsent.checked,customer_name:customerName,customer_phone:customerPhone});
       },450);
     };
     recoveryForm.elements.customerName.addEventListener("input",saveRecoveryContact);
@@ -602,7 +601,7 @@
     }).join("\n");
 
     const recoveryContact = {
-      contact_opt_in: true,
+      contact_opt_in: form.elements.recoveryConsent.checked,
       customer_name: String(data.get("customerName") || ""),
       customer_phone: String(data.get("customerPhone") || "")
     };
