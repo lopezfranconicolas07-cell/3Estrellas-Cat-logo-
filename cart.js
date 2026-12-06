@@ -566,135 +566,78 @@
     document.querySelector("#threee-cart-overlay")?.classList.remove("open");
   }
 
-  function renderCart() {
-    const itemsEl = document.querySelector("#threee-cart-items");
-    const summaryEl = document.querySelector("#threee-cart-summary");
-    if (!itemsEl || !summaryEl) return;
-
-    if (!cart.length) {
-      itemsEl.innerHTML = '<div class="threee-empty">Tu carrito está vacío.<br>Agregá prendas del catálogo para armar tu pedido.</div>';
-      summaryEl.innerHTML = "";
-      return;
-    }
-
-    itemsEl.innerHTML = cart.map(item => `
-      <div class="threee-line">
-        ${item.image ? `<img src="${escapeHtml(item.image)}" alt="">` : ""}
-        <div class="threee-details">
-          <strong>${escapeHtml(item.name)}</strong>
-          <div class="threee-price-card">Tarjeta: <strong>${formatMoney(installmentInfo(item).cardTotal)}</strong> · ${installmentInfo(item).count} cuotas de ${formatMoney(installmentInfo(item).perInstallment)}</div>
-          <div class="threee-price-transfer">Transferencia o efectivo: <strong>${escapeHtml(item.transferText)}</strong></div>
-          <div class="threee-muted">Talle: ${escapeHtml(item.size)}</div>
-          <div class="threee-qty">
-            <button type="button" data-cart-action="minus" data-id="${escapeHtml(cartKey(item))}">−</button>
-            <span>${item.quantity}</span>
-            <button type="button" data-cart-action="plus" data-id="${escapeHtml(cartKey(item))}">+</button>
-            <button type="button" data-cart-action="remove" data-id="${escapeHtml(cartKey(item))}" style="margin-left:auto">Quitar</button>
-          </div>
-        </div>
-      </div>`).join("");
-
-    const payment = document.querySelector('#threee-checkout [name="payment"]')?.value || "";
-    const selectedResult = payment ? calculatePromotion(payment) : null;
-    const totalLabel = payment==="card" ? "Total con tarjeta · 3 cuotas sin interés" : payment==="transfer" ? "Total por transferencia" : payment==="cash" ? "Total en efectivo" : "";
-    summaryEl.innerHTML = (selectedResult ? '<div class="threee-total" style="font-size:19px;border-top:1px solid #51445e;margin-top:10px"><span>'+totalLabel+'</span><span>'+formatMoney(selectedResult.total)+'</span></div>' : '<div class="threee-muted" style="padding:12px 0">Elegí cómo querés pagar para ver el total final.</div>') +
-      (selectedResult&&selectedResult.chosen.length ? '<div class="threee-muted" style="color:#86efac">Beneficio aplicado: '+selectedResult.chosen.map(x=>escapeHtml(x.promo.name)).join(", ")+' · Ahorrás '+formatMoney(selectedResult.discount)+'</div>' : "") +
-      (selectedResult&&selectedResult.couponMessage ? '<div class="threee-muted" style="color:#c4b5fd">'+escapeHtml(selectedResult.couponMessage)+'</div>' : "") +
-      '<details><summary style="cursor:pointer;color:#c4b5fd;margin-top:12px;font-size:12px">Tengo un código de descuento</summary><div style="display:flex;gap:8px;margin:9px 0"><input id="threee-coupon-code" aria-label="Código de descuento" placeholder="Ingresá tu código" value="'+escapeHtml(appliedCoupon)+'" style="min-width:0;flex:1;padding:11px;border-radius:9px;border:1px solid #51445e;background:#0f0c13;color:#fff"><button type="button" id="threee-apply-coupon" class="threee-secondary">Aplicar</button></div></details><div class="threee-muted">Tu pedido se confirma por WhatsApp antes del pago.</div>';
-    summaryEl.querySelector("#threee-apply-coupon")?.addEventListener("click",()=>{
-      appliedCoupon=summaryEl.querySelector("#threee-coupon-code").value.trim().toUpperCase();
-      renderCart();
-    });
-
-    itemsEl.querySelectorAll("[data-cart-action]").forEach(button => {
-      button.addEventListener("click", () => {
-        const id = button.dataset.id;
-        const action = button.dataset.cartAction;
-        if (action === "plus") changeQuantity(id, 1);
-        if (action === "minus") changeQuantity(id, -1);
-        if (action === "remove") {
-          cart = cart.filter(item => cartKey(item) !== id);
-          saveCart();
-          renderCart();
-        }
-      });
-    });
+  function showCartStep(step){
+    document.querySelector("#threee-cart-step-one").hidden=step!==1;
+    document.querySelector("#threee-cart-step-two").hidden=step!==2;
+    document.querySelector("#threee-order-success").hidden=true;
+    document.querySelector("#threee-cart-title").textContent=step===1?"Mi carrito":"Pago y envío";
+    document.querySelector("#threee-cart-subtitle").textContent=step===1?"Revisá tus prendas antes de continuar.":"Completá los últimos datos para enviar tu pedido.";
+  }
+  function goToCheckout(){
+    const source=document.querySelector("#threee-contact-form");
+    if(!cart.length){alert("Tu carrito está vacío.");return;}
+    if(!source.reportValidity())return;
+    const data=new FormData(source),form=document.querySelector("#threee-checkout");
+    form.elements.customerName.value=String(data.get("customerName")||"");
+    form.elements.customerPhone.value=String(data.get("customerPhone")||"");
+    form.elements.recoveryConsent.checked=source.elements.recoveryConsent.checked;
+    showCartStep(2);renderCart();
+  }
+  function renderCart(){
+    const itemsEl=document.querySelector("#threee-cart-items"),summaryEl=document.querySelector("#threee-cart-summary"),checkoutSummary=document.querySelector("#threee-checkout-summary");
+    if(!itemsEl||!summaryEl)return;
+    if(!cart.length){itemsEl.innerHTML='<div class="threee-empty">Tu carrito está vacío.<br>Agregá prendas del catálogo para armar tu pedido.</div>';summaryEl.innerHTML="";if(checkoutSummary)checkoutSummary.innerHTML="";return;}
+    itemsEl.innerHTML=cart.map(item=>'<div class="threee-line">'+(item.image?'<img src="'+escapeHtml(item.image)+'" alt="">':"")+'<div class="threee-details"><strong>'+escapeHtml(item.name)+'</strong><div class="threee-muted">Talle: '+escapeHtml(item.size)+' · Cantidad: '+item.quantity+'</div><div class="threee-price-card">Tarjeta: <strong>'+formatMoney(installmentInfo(item).cardTotal*item.quantity)+'</strong> · '+installmentInfo(item).count+' cuotas</div><div class="threee-price-transfer">Transferencia / efectivo: <strong>'+formatMoney((Number(item.transferPrice)||0)*item.quantity)+'</strong></div><div class="threee-qty"><button type="button" data-cart-action="minus" data-id="'+escapeHtml(cartKey(item))+'">−</button><span>'+item.quantity+'</span><button type="button" data-cart-action="plus" data-id="'+escapeHtml(cartKey(item))+'">+</button><button type="button" data-cart-action="remove" data-id="'+escapeHtml(cartKey(item))+'" style="margin-left:auto">Quitar</button></div></div></div>').join("");
+    const card=calculatePromotion("card"),transfer=calculatePromotion("transfer");
+    const totals='<div class="threee-total"><span>Total en cuotas</span><span>'+formatMoney(card.total)+'</span></div><div class="threee-muted" style="text-align:right">3 cuotas sin interés</div><div class="threee-total"><span>Transferencia / efectivo</span><span>'+formatMoney(transfer.total)+'</span></div>';
+    summaryEl.innerHTML=totals;
+    const payment=document.querySelector('#threee-checkout [name="payment"]')?.value||"",selected=payment?calculatePromotion(payment):null;
+    if(checkoutSummary)checkoutSummary.innerHTML=totals+(selected?'<div class="threee-total" style="color:#6d42d8"><span>Total según tu pago</span><span>'+formatMoney(selected.total)+'</span></div>':'<p class="threee-muted">Elegí un medio de pago para ver el total final.</p>')+(selected?.chosen.length?'<p class="threee-muted" style="color:#18834a">Beneficio: '+selected.chosen.map(x=>escapeHtml(x.promo.name)).join(", ")+'</p>':"")+(selected?.couponMessage?'<p class="threee-muted">'+escapeHtml(selected.couponMessage)+'</p>':"");
+    const benefit=document.querySelector("#threee-payment-benefit");
+    if(benefit)benefit.textContent=payment==="card"?"Tarjeta / Mercado Pago: 3 cuotas sin interés.":payment==="transfer"?"Transferencia: 20% de descuento.":payment==="cash"?"Efectivo: 20% de descuento.":"Elegí un medio para ver sus beneficios.";
+    const delivery=document.querySelector('#threee-checkout [name="delivery"]')?.value||"";
+    const shipping=document.querySelector("#threee-shipping-fields"),pickup=document.querySelector("#threee-pickup-city");
+    if(shipping)shipping.hidden=delivery!=="shipping";if(pickup)pickup.hidden=delivery==="shipping";
+    const city=document.querySelector('#threee-checkout [name="city"]');if(city)city.required=delivery!=="shipping";
+    ["province","address"].forEach(name=>{const el=document.querySelector('#threee-checkout [name="'+name+'"]');if(el)el.required=delivery==="shipping";});
+    itemsEl.querySelectorAll("[data-cart-action]").forEach(button=>button.addEventListener("click",()=>{const id=button.dataset.id,action=button.dataset.cartAction;if(action==="plus")changeQuantity(id,1);if(action==="minus")changeQuantity(id,-1);if(action==="remove"){cart=cart.filter(item=>cartKey(item)!==id);saveCart();renderCart();}}));
   }
 
-  function submitOrder(event) {
+  async function submitOrder(event){
     event.preventDefault();
-    if (!cart.length) {
-      alert("Tu carrito está vacío.");
-      return;
-    }
-    const form = event.currentTarget;
-    if (!form.reportValidity()) return;
-
-    const data = new FormData(form);
-    const paymentMethod=String(data.get("payment")||"");
-    const finalResult=calculatePromotion(paymentMethod);
-    const cardTotal=calculatePromotion("card").total;
-    const transferTotal=calculatePromotion("transfer").total;
+    if(!cart.length){alert("Tu carrito está vacío.");return;}
+    const form=event.currentTarget;if(!form.reportValidity())return;
+    const data=new FormData(form),paymentMethod=String(data.get("payment")||""),finalResult=calculatePromotion(paymentMethod);
     if(appliedCoupon&&finalResult.couponMessage.startsWith("El cupón no es válido")){alert(finalResult.couponMessage);return;}
-    const lines = cart.map(item => {
-      const payment = installmentInfo(item);
-      return `• ${item.quantity} x ${item.name} | Talle: ${item.size}\n  Tarjeta: ${formatMoney(payment.cardTotal)} (${payment.count} cuotas de ${formatMoney(payment.perInstallment)})\n  Transferencia o efectivo: ${item.transferText}`;
-    }).join("\n");
-
-    const recoveryContact = {
-      contact_opt_in: form.elements.recoveryConsent.checked,
-      customer_name: String(data.get("customerName") || ""),
-      customer_phone: String(data.get("customerPhone") || "")
+    const cardResult=calculatePromotion("card"),transferResult=calculatePromotion("transfer"),delivery=String(data.get("delivery")||"");
+    const payload={
+      items:cart.map(item=>({product_id:Number(item.id)||null,name:item.name,category:item.category,size:item.size,quantity:item.quantity,image:item.image||"",installment_text:item.installmentText,card_unit_total:installmentInfo(item).cardTotal,card_total:installmentInfo(item).cardTotal*item.quantity,transfer_unit_total:Number(item.transferPrice)||0,transfer_total:(Number(item.transferPrice)||0)*item.quantity})),
+      customer_name:cleanText(data.get("customerName")),customer_phone:cleanText(data.get("customerPhone")),
+      city:cleanText(data.get("city")||data.get("province")),delivery_method:delivery,
+      address:delivery==="shipping"?[data.get("address"),data.get("city"),data.get("province"),data.get("postalCode")].filter(Boolean).join(", "):"",
+      payment_method:paymentMethod,coupon_code:appliedCoupon||null,card_total:cardResult.total,transfer_total:transferResult.total,
+      final_total:finalResult.total,discount_total:finalResult.discount,promotion_names:finalResult.chosen.map(x=>x.promo.name),notes:cleanText(data.get("notes"))
     };
-    const message = [
-      "¡Hola 3Estrellas! Quiero realizar este pedido:",
-      "",
-      lines,
-      "",
-      `TOTAL con tarjeta: ${formatMoney(cardTotal)} (3 cuotas sin interés)`,
-      `TOTAL por transferencia: ${formatMoney(transferTotal)}`,
-      `TOTAL según medio elegido (${paymentMethod}): ${formatMoney(finalResult.total)}`,
-      `Descuentos aplicados: ${finalResult.chosen.map(x=>x.promo.name).join(", ")||"Ninguno"}`,
-      `Cupón: ${appliedCoupon||"No utilizado"}`,
-      `Ahorro: ${formatMoney(finalResult.discount)}`,
-      "",
-      "DATOS DEL CLIENTE",
-      `Nombre: ${data.get("customerName")}`,
-      `WhatsApp: ${data.get("customerPhone")}`,
-      `Localidad: ${data.get("city")}`,
-      `Entrega: ${data.get("delivery")}`,
-      `Dirección: ${data.get("address") || "A coordinar"}`,
-      `Forma de pago: ${paymentMethod==="card"?"Tarjeta / Mercado Pago (3 cuotas)":paymentMethod==="transfer"?"Transferencia":"Efectivo"}`,
-      `Observaciones: ${data.get("notes") || "Sin observaciones"}`,
-      "",
-      "Entiendo que el pedido queda pendiente de confirmación y pago."
-    ].join("\n");
-
-    // El número oficial de 3Estrellas se comparte desde la configuración del catálogo.
-    if (!whatsappNumber) {
-      const existing = document.querySelector('.product a[href*="wa.me"]');
-      const match = existing?.href.match(/wa\.me\/(\d+)/);
-      if (match) whatsappNumber = match[1];
-    }
-    if (!whatsappNumber) {
-      alert("No pude identificar el WhatsApp de la tienda. El pedido no se envió. Contactanos desde el botón de WhatsApp del catálogo.");
-      return;
-    }
-
-    const url = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(message)}`;
-    window.open(url, "_blank", "noopener,noreferrer");
-    trackRecovery("checkout_submitted", recoveryContact)
-      .then(() => trackRecovery("whatsapp_opened", recoveryContact))
-      .finally(() => {
-        localStorage.removeItem(RECOVERY_SESSION_KEY);
-        localStorage.removeItem(RECOVERY_STARTED_KEY);
-      });
-    cart = [];
-    appliedCoupon = "";
-    saveCart();
-    renderCart();
-    form.reset();
-    closeCart();
+    const button=document.querySelector("#threee-submit-order");button.disabled=true;button.textContent="Enviando pedido…";
+    try{
+      const response=await fetch("https://pwiakszymoicfqxvkchm.supabase.co/rest/v1/store_orders?select=order_number,created_at",{method:"POST",headers:{apikey:RECOVERY_API_KEY,Authorization:"Bearer "+RECOVERY_API_KEY,"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify(payload)});
+      const result=await response.json().catch(()=>[]);
+      if(!response.ok)throw new Error(result?.message||result?.hint||"No pudimos registrar tu pedido. Revisá los datos e intentá nuevamente.");
+      const order=result?.[0];if(!order?.order_number)throw new Error("No pudimos obtener el número del pedido.");
+      const orderCode="3E-"+new Date().getFullYear()+"-"+String(order.order_number).padStart(6,"0");
+      const recoveryContact={contact_opt_in:form.elements.recoveryConsent.checked,customer_name:payload.customer_name,customer_phone:payload.customer_phone};
+      trackRecovery("checkout_submitted",recoveryContact).finally(()=>{localStorage.removeItem(RECOVERY_SESSION_KEY);localStorage.removeItem(RECOVERY_STARTED_KEY);});
+      cart=[];appliedCoupon="";saveCart();updateCartBadge();renderCart();form.reset();document.querySelector("#threee-contact-form").reset();
+      const message="Hola 3Estrellas, realicé el pedido "+orderCode+". Quisiera coordinar los próximos pasos.";
+      const wa="https://wa.me/"+whatsappNumber+"?text="+encodeURIComponent(message);
+      document.querySelector("#threee-cart-step-one").hidden=true;document.querySelector("#threee-cart-step-two").hidden=true;
+      const success=document.querySelector("#threee-order-success");success.hidden=false;success.className="threee-success";
+      success.innerHTML='<div style="font-size:42px;color:#22a06b">✓</div><h2>¡Pedido realizado con éxito!</h2><p class="threee-muted">Alguien de 3Estrellas se contactará con vos para confirmar disponibilidad, envío y pago. También podés avisarnos por WhatsApp.</p><div class="threee-order-number">'+escapeHtml(orderCode)+'</div><button type="button" id="threee-copy-order" class="threee-secondary" style="width:100%;padding:13px;margin-bottom:9px">Copiar número de pedido</button><a href="'+wa+'" target="_blank" rel="noopener noreferrer" class="threee-primary" style="display:block;text-decoration:none;text-align:center;padding:14px">Avisar por WhatsApp</a><button type="button" id="threee-success-close" class="threee-secondary" style="width:100%;padding:13px;margin-top:9px">Volver a la tienda</button>';
+      document.querySelector("#threee-copy-order").addEventListener("click",async()=>{try{await navigator.clipboard.writeText(orderCode);document.querySelector("#threee-copy-order").textContent="¡Número copiado!";}catch(_){window.prompt("Copiá tu número de pedido:",orderCode);}});
+      document.querySelector("#threee-success-close").addEventListener("click",closeCart);
+      document.querySelector("#threee-cart-title").textContent="Pedido registrado";
+      document.querySelector("#threee-cart-subtitle").textContent="Guardá tu número de pedido.";
+    }catch(error){alert(error.message||"No pudimos enviar el pedido.");button.disabled=false;button.textContent="Enviar pedido";}
   }
 
   let recoveryRestoreInProgress = false;
