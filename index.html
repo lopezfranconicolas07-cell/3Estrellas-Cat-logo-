@@ -394,9 +394,8 @@ function renderHome(){
  document.querySelector("#latestProducts").innerHTML=[...products].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,10).map(renderProductCard).join("");
  const categoriesSection=document.querySelector("#categoryShowcase");categoriesSection.style.display=homeSettings.showCategories===false?"none":"";
  document.querySelector("#categoryTiles").innerHTML=categories.filter(c=>c!=="Todos").map(category=>'<button type="button" class="category-tile" data-tile-category="'+escapeHTML(category)+'">'+escapeHTML(category)+'<span>↗</span></button>').join("");
- const editorialSlide=(homeSettings.heroSlides||[]).find(s=>s.editorialImage);
  const editorial=document.querySelector("#editorialImage");
- if(editorialSlide){editorial.style.backgroundImage='url("'+String(editorialSlide.editorialImage).replace(/["\\]/g,"")+'")';editorial.textContent="";}
+ if(homeSettings.editorialImageUrl){editorial.style.backgroundImage='url("'+String(homeSettings.editorialImageUrl).replace(/["\\]/g,"")+'")';editorial.textContent="";}
  const catalog=document.querySelector("#catalogSection");catalog.style.display=homeSettings.showCatalog===false?"none":"";
  document.querySelector("#catalogCount").textContent=products.length+" PRENDAS";
 }
@@ -543,7 +542,7 @@ filtersEl.addEventListener("click", event => {
 
 document.querySelector("#search").addEventListener("input", event => {
   searchTerm = event.target.value.trim();
-  if(searchTerm) openCatalog();
+  if(searchTerm){const section=document.querySelector("#catalogSection");section.classList.add("is-open");section.style.display="block";}
   render();
 });
 
