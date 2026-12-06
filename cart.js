@@ -7,6 +7,8 @@
   const STORAGE_KEY = "3e_cart_v1";
   const CART_TTL_MS = 48 * 60 * 60 * 1000;
   const CLUB_CONTACT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+  let cartUpdatedAt = Date.now();
+  let cartExpiryTimer = null;
   let cart = loadCart();
   let whatsappNumber = window.THREEE_WHATSAPP || "";
   let activePromotions = [];
@@ -98,11 +100,13 @@
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
       if (Array.isArray(saved)) {
-        if (saved.length) localStorage.setItem(STORAGE_KEY, JSON.stringify({items:saved,updatedAt:Date.now()}));
+        cartUpdatedAt = Date.now();
+        if (saved.length) localStorage.setItem(STORAGE_KEY, JSON.stringify({items:saved,updatedAt:cartUpdatedAt}));
         return saved;
       }
       if (!saved || !Array.isArray(saved.items)) return [];
-      if (Date.now() - Number(saved.updatedAt || 0) >= CART_TTL_MS) {
+      cartUpdatedAt = Number(saved.updatedAt || Date.now());
+      if (Date.now() - cartUpdatedAt >= CART_TTL_MS) {
         localStorage.removeItem(STORAGE_KEY);
         localStorage.removeItem(RECOVERY_SESSION_KEY);
         localStorage.removeItem(RECOVERY_STARTED_KEY);
@@ -136,8 +140,26 @@
     if (form.elements.customerName && !form.elements.customerName.value && saved.name) form.elements.customerName.value = saved.name;
   }
 
+  function scheduleCartExpiry() {
+    clearTimeout(cartExpiryTimer);
+    if (!cart.length) return;
+    const remaining = Math.max(0, CART_TTL_MS - (Date.now() - cartUpdatedAt));
+    cartExpiryTimer = setTimeout(() => {
+      if (Date.now() - cartUpdatedAt >= CART_TTL_MS) {
+        cart = [];
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(RECOVERY_SESSION_KEY);
+        localStorage.removeItem(RECOVERY_STARTED_KEY);
+        updateCartBadge();
+        renderCart();
+      } else scheduleCartExpiry();
+    }, remaining);
+  }
+
   function saveCart() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({items:cart,updatedAt:Date.now()}));
+    cartUpdatedAt = Date.now();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({items:cart,updatedAt:cartUpdatedAt}));
+    scheduleCartExpiry();
     updateCartBadge();
     if (cart.length) trackRecovery("cart_updated");
   }
@@ -721,6 +743,7 @@
   }
 
   function start() {
+    scheduleCartExpiry();
     createInterface();
     loadPromotions().then(renderCart);
     scanProducts();
