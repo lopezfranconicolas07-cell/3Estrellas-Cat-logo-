@@ -389,7 +389,7 @@ function renderHome(){
  renderHero();
  const featured=(homeSettings.featuredProductIds||[]).map(id=>products.find(p=>String(p.id)===String(id))).filter(Boolean);
  const featuredSection=document.querySelector("#featuredSection");featuredSection.style.display=homeSettings.showFeatured===false?"none":"";
- document.querySelector("#featuredProducts").innerHTML=(featured.length?featured:products.filter(p=>p.stock).slice(0,10)).map(renderProductCard).join("")||'<p class="empty">Elegí productos destacados desde Administración.</p>';
+ document.querySelector("#featuredProducts").innerHTML=featured.map(renderProductCard).join("")||'<p class="empty">Elegí productos destacados desde Administración.</p>';
  const latestSection=document.querySelector("#latestSection");latestSection.style.display=homeSettings.showLatest===false?"none":"";
  document.querySelector("#latestProducts").innerHTML=[...products].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,10).map(renderProductCard).join("");
  const categoriesSection=document.querySelector("#categoryShowcase");categoriesSection.style.display=homeSettings.showCategories===false?"none":"";
@@ -484,7 +484,7 @@ function closeProductDetail() {
   document.body.style.overflow = "";
 }
 
-catalogEl.addEventListener("click", event => {
+document.addEventListener("click", event => {
   const cartAdd = event.target.closest(".threee-add");
   if (cartAdd) {
     const cartCard = cartAdd.closest(".product");
@@ -549,7 +549,7 @@ document.querySelector("#search").addEventListener("input", event => {
 
 async function loadProductsFromSupabase() {
   try {
-    const response = await fetch(`${SUPABASE_URL}/rest/v1/products?select=id,name,category,installments,transfer_price,size,size_stock,stock,image&order=created_at.asc`, {
+    const response = await fetch(`${SUPABASE_URL}/rest/v1/products?select=id,name,category,installments,transfer_price,size,size_stock,stock,image,created_at&order=created_at.asc`, {
       headers: {
         apikey: SUPABASE_PUBLISHABLE_KEY,
         Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
