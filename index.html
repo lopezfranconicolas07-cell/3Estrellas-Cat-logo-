@@ -131,31 +131,171 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 15px;bor
 #threee-whatsapp-float:focus-visible{outline:3px solid #fff;outline-offset:3px}
 @media(max-width:600px){#threee-whatsapp-float{right:14px;bottom:calc(76px + env(safe-area-inset-bottom));width:54px;height:54px}}
 
+
+/* 3E STOREFRONT — editorial ecommerce redesign */
+@import url('https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;500;600;700;800&display=swap');
+:root{--bg:#fff;--ink:#111114;--muted:#73717b;--accent:#8b5cf6;--line:#e8e6ed;--violet:#6d42d8}
+html{scroll-behavior:smooth;scroll-padding-top:120px}
+body{background:#fff;color:var(--ink);font-family:'DM Sans',Arial,sans-serif;overflow-x:hidden}
+.announcement{min-height:32px;background:#101014;color:#fff;display:flex;align-items:center;justify-content:center;gap:12px;padding:7px 12px;text-align:center;font-size:10px;font-weight:800;letter-spacing:1.1px}
+.announcement span{color:#a78bfa}
+.site-header{height:76px;padding:0 clamp(14px,4vw,42px);display:grid;grid-template-columns:44px 44px 1fr 44px 44px;align-items:center;gap:5px;background:#fff;border-bottom:1px solid #eee;position:sticky;top:0;z-index:50}
+.brand{display:flex;justify-content:center;align-items:center;min-width:0;height:100%}
+.brand img{display:block;max-width:min(230px,54vw);max-height:58px;object-fit:contain}
+.icon-button{position:relative;border:0;background:transparent;color:#15151a;padding:7px 3px;font-size:26px;font-weight:400;line-height:1;cursor:pointer}
+#threee-header-cart-count{position:absolute;top:0;right:-3px;min-width:16px;height:16px;border-radius:50%;background:var(--accent);color:#fff;font:700 9px 'DM Sans';display:grid;place-items:center}
+.category-nav{display:flex;gap:26px;justify-content:center;overflow:auto;padding:13px 18px;background:#fff;border-bottom:1px solid #eee;scrollbar-width:none}
+.category-nav::-webkit-scrollbar{display:none}
+.category-nav button{border:0;background:none;color:#55515c;border-radius:0;padding:3px 0;font-size:11px;letter-spacing:1px;font-weight:800;text-transform:uppercase}
+.category-nav button.active{color:var(--violet);box-shadow:0 2px 0 var(--violet)}
+.search-wrap{display:none;max-width:none;padding:12px clamp(16px,4vw,42px);margin:0;border-bottom:1px solid var(--line);background:#fff}
+.search-wrap.open{display:block}
+.search-wrap input{width:100%;border:1px solid #ddd;border-radius:0;padding:13px 14px;background:#fff;color:#111;font:14px 'DM Sans'}
+.storefront{max-width:1440px;margin:auto;padding:0 0 80px}
+.hero{position:relative;min-height:0;margin:0;background:#111;display:grid;grid-template-columns:1.15fr .85fr;overflow:hidden;color:#fff}
+.hero-media{min-height:420px;aspect-ratio:1.35/1;background:#1c1825;position:relative;overflow:hidden}
+.hero-media img{width:100%;height:100%;object-fit:cover;display:block;position:absolute;inset:0}
+.hero-placeholder{height:100%;min-height:420px;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#211a31,#09090d 70%);color:#c4b5fd;font:clamp(18px,3vw,34px) 'Anton';letter-spacing:2px}
+.hero-copy{background:#111114;padding:clamp(26px,5vw,70px);display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.eyebrow{font-size:10px;font-weight:800;letter-spacing:2.2px;color:var(--accent);margin:0 0 12px;text-transform:uppercase}
+.hero h1,.editorial-copy h2{font:clamp(42px,6.2vw,86px)/.92 'Anton',Impact,sans-serif;letter-spacing:.1px;margin:0 0 18px;text-transform:uppercase}
+.hero-copy>p:not(.eyebrow),.editorial-copy>p:not(.eyebrow){font-size:13px;line-height:1.6;color:#c8c5cf;max-width:390px}
+.hero-cta,.editorial-cta{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 30px;background:#fff;color:#111;text-decoration:none;border:0;font-size:10px;font-weight:800;letter-spacing:2px;margin-top:18px;cursor:pointer}
+.hero-controls{position:absolute;left:20px;right:20px;top:50%;transform:translateY(-50%);display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.hero-controls button{pointer-events:auto;border:0;border-radius:50%;width:44px;height:44px;background:#fff;color:#111;font-size:29px;line-height:1;padding:0}
+#heroDots{display:flex;gap:7px;pointer-events:auto}
+#heroDots button{width:7px;height:7px;min-height:7px;padding:0;background:#ffffff80;border:0}
+#heroDots button.active{background:#fff;width:22px;border-radius:5px}
+.product-section{padding:54px clamp(16px,4vw,46px) 48px}
+.section-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:20px}
+.section-heading .eyebrow,.category-showcase .eyebrow{margin-bottom:6px}
+.section-heading h2,.category-showcase h2{font:clamp(26px,4vw,42px)/.95 'Anton',Impact,sans-serif;margin:0;letter-spacing:.2px}
+.text-link{border:0;background:none;color:#333;font-size:10px;font-weight:800;letter-spacing:1.2px;padding:8px 0}
+.product-rail{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:8px}
+.product-rail::-webkit-scrollbar{display:none}
+.product-rail .product{flex:0 0 clamp(175px,22vw,245px);scroll-snap-align:start;border:0;border-radius:0;background:#fff;min-width:0}
+.product-rail .photo{aspect-ratio:1/1;background:#f4f3f5;border:0;border-radius:0;padding:0}
+.product-rail .photo:after{display:none}
+.product-rail .info{padding:12px 1px}
+.product-rail .cat{color:var(--violet);font-size:9px;letter-spacing:1.2px}
+.product-rail .name{font-size:12px;min-height:30px;margin:6px 0}
+.product-rail .price{font-size:14px}
+.product-rail .transfer,.product-rail .size,.product-rail .stock{font-size:10px}
+.product-rail .detail-button{border:1px solid #222;color:#222;border-radius:0;background:#fff}
+.product-rail .threee-add{border-radius:0}
+.benefit-strip{border-top:1px solid #222;border-bottom:1px solid #222}
+.benefit-strip>div{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:18px clamp(18px,4vw,46px);border-bottom:1px solid #d8d6dc}
+.benefit-strip>div:last-child{border-bottom:0}
+.benefit-strip strong{font:clamp(27px,4.8vw,48px)/.95 'Anton',Impact,sans-serif;white-space:nowrap}
+.benefit-strip span{font-size:10px;font-weight:700;letter-spacing:2px;color:#666;text-align:right}
+.editorial-section{display:grid;grid-template-columns:1fr 1fr;background:#111114;color:#fff;margin-top:46px}
+.editorial-image{min-height:330px;background:linear-gradient(135deg,#292035,#09090d);display:flex;align-items:center;justify-content:center;color:#c4b5fd;font:24px 'Anton';letter-spacing:2px;background-size:cover;background-position:center}
+.editorial-copy{padding:clamp(26px,5vw,66px);display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.editorial-copy h2{font-size:clamp(38px,5.3vw,70px)}
+.editorial-cta{background:var(--accent);color:#fff}
+.category-showcase{padding:55px clamp(16px,4vw,46px);background:#f5f4f7}
+.category-showcase h2{margin-bottom:22px}
+#categoryTiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.category-tile{min-height:100px;border:1px solid #dedbe5;background:#fff;color:#111;display:flex;align-items:flex-end;justify-content:space-between;padding:15px;text-align:left;font:22px 'Anton';text-transform:uppercase}
+.category-tile span{color:var(--accent);font:700 16px 'DM Sans'}
+.catalog-section{padding:50px clamp(16px,4vw,46px) 20px}
+.catalog-section:not(.is-open){display:none}
+.catalog-section.is-open{display:block}
+.catalog-section .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.catalog-section .product{border:0;border-radius:0;background:#fff}
+.catalog-section .photo{border:0;border-radius:0;background:#f4f3f5;padding:0}
+.catalog-section .photo:after{display:none}
+.catalog-section .info{padding:12px 1px}
+.catalog-section .cat{color:var(--violet)}
+.catalog-section .name{font-size:13px;min-height:34px}
+.catalog-section .detail-button{border-radius:0;background:#fff;color:#111;border-color:#222}
+#catalogCount{font-size:11px;color:#777}
+footer{background:#111114;color:#d4d0dc;border:0;padding:30px 15px}
+#threee-product-dialog{background:#fff;color:#111;border-color:#ddd;border-radius:0}
+#threee-product-content{color:#111}
+#threee-product-transfer{color:var(--violet)}
+#threee-product-size{border-color:#ddd;color:#333}
+#threee-size-choice{background:#fff;color:#111;border-color:#ccc}
+#threee-product-add{background:var(--accent)}
+@media(max-width:700px){
+ .announcement{font-size:9px;letter-spacing:.6px;min-height:30px}
+ .site-header{height:66px;grid-template-columns:34px 34px 1fr 34px 34px;padding:0 12px;gap:3px}
+ .brand img{max-width:min(175px,45vw);max-height:48px}
+ .icon-button{font-size:23px}
+ .category-nav{justify-content:flex-start;gap:21px;padding:11px 14px}
+ .category-nav button{font-size:10px}
+ .hero{display:flex;flex-direction:column}
+ .hero-media{aspect-ratio:4/3;min-height:0;height:auto}
+ .hero-placeholder{min-height:0;aspect-ratio:4/3}
+ .hero-copy{padding:25px 22px 28px}
+ .hero h1{font-size:clamp(45px,12vw,70px);margin-bottom:12px}
+ .hero-copy>p:not(.eyebrow){margin:0}
+ .hero-cta{width:100%;min-height:50px;margin-top:18px}
+ .hero-controls{top:30%;left:12px;right:12px}
+ .hero-controls button{width:38px;height:38px;font-size:25px}
+ .product-section{padding:38px 15px 32px}
+ .section-heading h2,.category-showcase h2{font-size:32px}
+ .product-rail{gap:12px}
+ .product-rail .product{flex-basis:46vw;max-width:210px}
+ .product-rail .info{padding:10px 0}
+ .benefit-strip>div{padding:16px 17px;gap:8px}
+ .benefit-strip strong{font-size:34px}
+ .benefit-strip span{font-size:8px;letter-spacing:1px;max-width:48%}
+ .editorial-section{grid-template-columns:1fr;margin-top:28px}
+ .editorial-image{min-height:0;aspect-ratio:4/3}
+ .editorial-copy{padding:27px 22px 30px}
+ .editorial-copy h2{font-size:48px}
+ .category-showcase{padding:38px 15px}
+ #categoryTiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .category-tile{min-height:90px;padding:12px;font-size:20px}
+ .catalog-section{padding:38px 13px 15px}
+ .catalog-section .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .catalog-section .info{padding:9px 0}
+ .catalog-section .name{font-size:12px}
+}
+
 </style>
 </head>
 <body>
 
-<header>
-  <div class="logo">
-    <img src="logo.webp" alt="3Estrellas">
-  </div>
-  <div class="tag">Underground · Streetwear</div>
-  <nav id="filters" aria-label="Categorías"></nav>
+<div class="announcement">3 CUOTAS SIN INTERÉS <span>✦</span> 20% OFF TRANSFERENCIA / EFECTIVO</div>
+<header class="site-header">
+  <button class="icon-button" id="menuToggle" type="button" aria-label="Ver categorías">☰</button>
+  <button class="icon-button search-trigger" id="searchToggle" type="button" aria-label="Buscar">⌕</button>
+  <a class="brand" href="/" aria-label="3Estrellas inicio"><img src="logo.webp" alt="3Estrellas"></a>
+  <button class="icon-button account-trigger" id="categoriesToggle" type="button" aria-label="Categorías">⌄</button>
+  <button class="icon-button bag-trigger" id="headerCart" type="button" aria-label="Abrir carrito">♧<span id="threee-header-cart-count">0</span></button>
 </header>
-
-<div class="search-wrap">
-  <input id="search" type="search" placeholder="Buscar prendas..." aria-label="Buscar productos">
-</div>
-
-<main>
-  <section class="hero">
-    <h1>Encontrá tu<br>próximo outfit.</h1>
-    <p>Prendas con identidad. Explorá el catálogo, armá tu carrito y coordiná tu pedido directamente con 3Estrellas.</p>
+<nav id="filters" class="category-nav" aria-label="Categorías"></nav>
+<div class="search-wrap" id="searchWrap"><input id="search" type="search" placeholder="Buscar prendas..." aria-label="Buscar productos"></div>
+<main class="storefront">
+  <section class="hero" id="homeHero" aria-label="Presentación 3Estrellas">
+    <div class="hero-media" id="heroMedia"><div class="hero-placeholder"><span>3E / STREET CULTURE</span></div></div>
+    <div class="hero-copy" id="heroCopy"><p class="eyebrow">3ESTRELLAS · STREETWEAR</p><h1>VESTITE<br>A TU MANERA.</h1><p>Prendas con identidad. Encontrá tu próximo outfit.</p><a class="hero-cta" href="#featured">DESCUBRIR 3E</a></div>
+    <div class="hero-controls" id="heroControls"><button type="button" id="heroPrev" aria-label="Imagen anterior">‹</button><div id="heroDots"></div><button type="button" id="heroNext" aria-label="Imagen siguiente">›</button></div>
   </section>
-  <section class="grid" id="catalog" aria-live="polite"></section>
+  <section class="product-section" id="featuredSection">
+    <div class="section-heading"><div><p class="eyebrow">SELECCIÓN 3E</p><h2>ELEGÍ TU PRÓXIMA.</h2></div><button class="text-link" type="button" data-open-catalog>VER TODO ↗</button></div>
+    <div class="product-rail" id="featuredProducts"></div>
+  </section>
+  <section class="benefit-strip" aria-label="Beneficios de compra">
+    <div><strong>3 CUOTAS</strong><span>SIN INTERÉS</span></div>
+    <div><strong>20% OFF</strong><span>TRANSFERENCIA / EFECTIVO</span></div>
+  </section>
+  <section class="editorial-section" id="editorialSection">
+    <div class="editorial-image" id="editorialImage"><span>3E / OUTFIT INSPIRATION</span></div>
+    <div class="editorial-copy"><p class="eyebrow">NO ES SOLO ROPA</p><h2>ARMÁ TU<br>PROPIO ESTILO.</h2><p>Inspiración urbana para combinar las prendas a tu manera.</p><button type="button" class="editorial-cta" data-open-catalog>EXPLORAR PRENDAS</button></div>
+  </section>
+  <section class="product-section" id="latestSection">
+    <div class="section-heading"><div><p class="eyebrow">LO ÚLTIMO</p><h2>NUEVOS INGRESOS.</h2></div><button class="text-link" type="button" data-open-catalog>VER TODO ↗</button></div>
+    <div class="product-rail" id="latestProducts"></div>
+  </section>
+  <section class="category-showcase" id="categoryShowcase"><p class="eyebrow">ENCONTRÁ TU ESTILO</p><h2>EXPLORÁ POR CATEGORÍA.</h2><div id="categoryTiles"></div></section>
+  <section class="catalog-section" id="catalogSection">
+    <div class="section-heading"><div><p class="eyebrow">CATÁLOGO 3E</p><h2>TODAS LAS PRENDAS.</h2></div><span id="catalogCount"></span></div>
+    <section class="grid" id="catalog" aria-live="polite"></section>
+  </section>
 </main>
-
-
 <div id="threee-product-modal" aria-hidden="true">
   <section id="threee-product-dialog" role="dialog" aria-modal="true" aria-labelledby="threee-product-name">
     <button id="threee-product-close" type="button" aria-label="Cerrar ficha">×</button>
@@ -229,6 +369,54 @@ function productFromCurrentUrl() {
   return products.find(item => decodeURIComponent(match[1]).endsWith('-' + String(item.id))) || null;
 }
 
+
+let homeSettings={heroSlides:[],featuredProductIds:[],showFeatured:true,showLatest:true,showCategories:true,showCatalog:true};
+let activeHeroIndex=0;
+function currentSlides(){return (homeSettings.heroSlides||[]).filter(slide=>slide&&slide.image);}
+function renderHero(){
+ const slides=currentSlides();const media=document.querySelector("#heroMedia"),copy=document.querySelector("#heroCopy"),dots=document.querySelector("#heroDots");
+ if(!slides.length){media.innerHTML='<div class="hero-placeholder"><span>3E / STREET CULTURE</span></div>';copy.innerHTML='<p class="eyebrow">3ESTRELLAS · STREETWEAR</p><h1>VESTITE<br>A TU MANERA.</h1><p>Prendas con identidad. Encontrá tu próximo outfit.</p><a class="hero-cta" href="#featured">DESCUBRIR 3E</a>';document.querySelector("#heroControls").style.display="none";return;}
+ activeHeroIndex=Math.min(activeHeroIndex,slides.length-1);const slide=slides[activeHeroIndex];
+ media.innerHTML='<img src="'+escapeHTML(slide.image)+'" alt="'+escapeHTML(slide.title||"Colección 3Estrellas")+'">';
+ copy.innerHTML='<p class="eyebrow">3ESTRELLAS · STREETWEAR</p><h1>'+escapeHTML(slide.title||"VESTITE A TU MANERA.")+'</h1><p>'+escapeHTML(slide.subtitle||"Prendas con identidad.")+'</p><a class="hero-cta" href="'+(slide.category?'#catalogSection':'#featuredSection')+'" '+(slide.category?'data-hero-category="'+escapeHTML(slide.category)+'"':'')+'>'+escapeHTML(slide.cta||"DESCUBRIR 3E")+'</a>';
+ document.querySelector("#heroControls").style.display=slides.length>1?"flex":"none";
+ dots.innerHTML=slides.map((_,i)=>'<button type="button" class="'+(i===activeHeroIndex?'active':'')+'" data-hero-dot="'+i+'" aria-label="Ir a imagen '+(i+1)+'"></button>').join("");
+}
+function renderProductCard(product){
+ return '<article class="product" data-product-id="'+escapeHTML(product.id)+'" data-size-stock="'+escapeHTML(JSON.stringify(product.size_stock||{}))+'"><button class="photo" type="button" data-open-product aria-label="Ver detalle de '+escapeHTML(product.name)+'">'+(product.image?'<img src="'+escapeHTML(product.image)+'" alt="'+escapeHTML(product.name)+'" loading="lazy" onerror="this.parentElement.textContent=\'Foto no disponible\';">':'FOTO DEL PRODUCTO')+'</button><div class="info"><div class="cat">'+escapeHTML(product.category)+'</div><div class="name">'+escapeHTML(product.name)+'</div><div class="price">'+escapeHTML(product.installments)+'</div><div class="price transfer">'+escapeHTML(product.transferPrice??product.transfer_price??"")+' <small>por transferencia</small></div><div class="size">Talles: '+escapeHTML(availableSizeEntries(product).map(([s])=>s).join(" · ")||"Sin stock")+'</div><div class="stock '+(stockTotal(product)>0?"":"unavailable")+'">'+(stockTotal(product)>0?"● Disponible":"● Sin stock")+'</div><button class="detail-button" type="button" data-open-product>VER FICHA DEL PRODUCTO</button></div></article>';
+}
+function renderHome(){
+ renderHero();
+ const featured=(homeSettings.featuredProductIds||[]).map(id=>products.find(p=>String(p.id)===String(id))).filter(Boolean);
+ const featuredSection=document.querySelector("#featuredSection");featuredSection.style.display=homeSettings.showFeatured===false?"none":"";
+ document.querySelector("#featuredProducts").innerHTML=(featured.length?featured:products.filter(p=>p.stock).slice(0,10)).map(renderProductCard).join("")||'<p class="empty">Elegí productos destacados desde Administración.</p>';
+ const latestSection=document.querySelector("#latestSection");latestSection.style.display=homeSettings.showLatest===false?"none":"";
+ document.querySelector("#latestProducts").innerHTML=[...products].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,10).map(renderProductCard).join("");
+ const categoriesSection=document.querySelector("#categoryShowcase");categoriesSection.style.display=homeSettings.showCategories===false?"none":"";
+ document.querySelector("#categoryTiles").innerHTML=categories.filter(c=>c!=="Todos").map(category=>'<button type="button" class="category-tile" data-tile-category="'+escapeHTML(category)+'">'+escapeHTML(category)+'<span>↗</span></button>').join("");
+ const editorialSlide=(homeSettings.heroSlides||[]).find(s=>s.editorialImage);
+ const editorial=document.querySelector("#editorialImage");
+ if(editorialSlide){editorial.style.backgroundImage='url("'+String(editorialSlide.editorialImage).replace(/["\\]/g,"")+'")';editorial.textContent="";}
+ const catalog=document.querySelector("#catalogSection");catalog.style.display=homeSettings.showCatalog===false?"none":"";
+ document.querySelector("#catalogCount").textContent=products.length+" PRENDAS";
+}
+function openCatalog(category){
+ const section=document.querySelector("#catalogSection");section.classList.add("is-open");section.scrollIntoView({behavior:"smooth",block:"start"});
+ if(category){selected=category;renderFilters();render();}
+}
+document.querySelector("#heroPrev").addEventListener("click",()=>{const slides=currentSlides();if(!slides.length)return;activeHeroIndex=(activeHeroIndex-1+slides.length)%slides.length;renderHero();});
+document.querySelector("#heroNext").addEventListener("click",()=>{const slides=currentSlides();if(!slides.length)return;activeHeroIndex=(activeHeroIndex+1)%slides.length;renderHero();});
+document.querySelector("#heroDots").addEventListener("click",event=>{const dot=event.target.closest("[data-hero-dot]");if(!dot)return;activeHeroIndex=Number(dot.dataset.heroDot);renderHero();});
+document.querySelector("#searchToggle").addEventListener("click",()=>{const wrap=document.querySelector("#searchWrap");wrap.classList.toggle("open");if(wrap.classList.contains("open"))document.querySelector("#search").focus();});
+document.querySelector("#menuToggle").addEventListener("click",()=>document.querySelector("#filters").scrollIntoView({behavior:"smooth",block:"center"}));
+document.querySelector("#categoriesToggle").addEventListener("click",()=>document.querySelector("#categoryShowcase").scrollIntoView({behavior:"smooth"}));
+document.querySelector("#headerCart").addEventListener("click",()=>document.querySelector("#threee-cart-button")?.click());
+document.addEventListener("click",event=>{
+ const open=event.target.closest("[data-open-catalog]");if(open){openCatalog();return;}
+ const tile=event.target.closest("[data-tile-category]");if(tile){openCatalog(tile.dataset.tileCategory);return;}
+ const heroLink=event.target.closest("[data-hero-category]");if(heroLink){event.preventDefault();openCatalog(heroLink.dataset.heroCategory);}
+});
+
 function renderFilters() {
   filtersEl.innerHTML = categories.map(category => `
     <button type="button" class="${category === selected ? "active" : ""}" data-category="${escapeHTML(category)}">${escapeHTML(category)}</button>
@@ -244,23 +432,9 @@ function render() {
     const haystack = `${product.name} ${product.category} ${product.size}`.toLowerCase();
     return matchesCategory && haystack.includes(searchTerm.toLowerCase());
   });
-
-  catalogEl.innerHTML = filtered.map(product => `
-    <article class="product" data-product-id="${escapeHTML(product.id)}" data-size-stock="${escapeHTML(JSON.stringify(product.size_stock||{}))}">
-      <button class="photo" type="button" data-open-product aria-label="Ver detalle de ${escapeHTML(product.name)}">
-        ${product.image ? `<img src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}" loading="lazy" onerror="this.parentElement.textContent='Foto no disponible';">` : "FOTO DEL PRODUCTO"}
-      </button>
-      <div class="info">
-        <div class="cat">${escapeHTML(product.category)}</div>
-        <div class="name">${escapeHTML(product.name)}</div>
-        <div class="price">${escapeHTML(product.installments)}</div>
-        <div class="price transfer">${escapeHTML(product.transferPrice ?? product.transfer_price ?? "")} <small>por transferencia</small></div>
-        <div class="size">Talles: ${escapeHTML(availableSizeEntries(product).map(([s])=>s).join(" · ")||"Sin stock")}</div>
-        <div class="stock ${stockTotal(product)>0 ? "" : "unavailable"}">${stockTotal(product)>0 ? "● Disponible" : "● Sin stock"}</div>
-        <button class="detail-button" type="button" data-open-product>VER FICHA DEL PRODUCTO</button>
-      </div>
-    </article>
-  `).join("") || '<div class="empty">No hay productos en esta categoría.</div>';
+  catalogEl.innerHTML = filtered.map(renderProductCard).join("") || '<div class="empty">No hay productos en esta categoría.</div>';
+  document.querySelector("#catalogCount").textContent=filtered.length+" PRENDAS";
+  renderHome();
 }
 
 
@@ -363,6 +537,7 @@ filtersEl.addEventListener("click", event => {
   if (!button) return;
   selected = button.dataset.category;
   renderFilters();
+  openCatalog(selected==="Todos"?null:selected);
   render();
 });
 
@@ -384,10 +559,12 @@ async function loadProductsFromSupabase() {
 
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error("Respuesta inválida");
-
     products = data.map(p => {const size_stock=p.size_stock&&Object.keys(p.size_stock).length?p.size_stock:{};return {...p,size_stock,stock:Object.values(size_stock).some(q=>Number(q)>0),transferPrice:p.transfer_price ?? ""};});
     categories = ["Todos", ...new Set(products.map(p => p.category).filter(Boolean))];
-
+    try{
+      const homeResponse=await fetch(`${SUPABASE_URL}/rest/v1/storefront_settings?id=eq.homepage&select=settings`,{headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${SUPABASE_PUBLISHABLE_KEY}`}});
+      if(homeResponse.ok){const rows=await homeResponse.json();if(rows[0]?.settings)homeSettings={...homeSettings,...rows[0].settings};}
+    }catch(homeError){console.warn("Configuración de inicio no disponible.",homeError);}
     renderFilters();
     render();
     const directProduct = productFromCurrentUrl();
