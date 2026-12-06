@@ -592,10 +592,10 @@
     };
     const button=document.querySelector("#threee-submit-order");button.disabled=true;button.textContent="Enviando pedido…";
     try{
-      const response=await fetch("https://pwiakszymoicfqxvkchm.supabase.co/rest/v1/store_orders?select=order_number,created_at",{method:"POST",headers:{apikey:RECOVERY_API_KEY,Authorization:"Bearer "+RECOVERY_API_KEY,"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify(payload)});
-      const result=await response.json().catch(()=>[]);
-      if(!response.ok)throw new Error(result?.message||result?.hint||"No pudimos registrar tu pedido. Revisá los datos e intentá nuevamente.");
-      const order=result?.[0];if(!order?.order_number)throw new Error("No pudimos obtener el número del pedido.");
+      const response=await fetch("https://pwiakszymoicfqxvkchm.supabase.co/functions/v1/threee-submit-order",{method:"POST",headers:{apikey:RECOVERY_API_KEY,Authorization:"Bearer "+RECOVERY_API_KEY,"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify(payload)});
+      const result=await response.json().catch(()=>({}));
+      if(!response.ok)throw new Error(result?.error||result?.details||"No pudimos registrar tu pedido. Revisá los datos e intentá nuevamente.");
+      const order=result?.order||result?.[0];if(!order?.order_number)throw new Error("No pudimos obtener el número del pedido.");
       const orderCode="3E-"+new Date().getFullYear()+"-"+String(order.order_number).padStart(6,"0");
       const recoveryContact={contact_opt_in:form.elements.recoveryConsent.checked,customer_name:payload.customer_name,customer_phone:payload.customer_phone};
       trackRecovery("checkout_submitted",recoveryContact).finally(()=>{localStorage.removeItem(RECOVERY_SESSION_KEY);localStorage.removeItem(RECOVERY_STARTED_KEY);});
