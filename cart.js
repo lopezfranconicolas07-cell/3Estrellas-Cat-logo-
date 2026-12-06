@@ -235,6 +235,8 @@
   function updateCartBadge() {
     const badge = document.querySelector("#threee-cart-count");
     if (badge) badge.textContent = totalItems();
+    const headerBadge=document.querySelector("#threee-header-cart-count");
+    if(headerBadge)headerBadge.textContent=totalItems();
   }
 
   function addProduct(card) {
