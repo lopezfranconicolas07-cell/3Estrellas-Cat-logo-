@@ -51,7 +51,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 15px;bor
 #threee-product-modal.open{display:flex}
 #threee-product-dialog{position:relative;width:min(100%,850px);max-height:94vh;overflow:auto;background:#101018;border:1px solid #343044;border-radius:8px;box-shadow:0 24px 90px #000b;display:grid;grid-template-columns:1fr;}
 #threee-product-close{position:absolute;top:10px;right:10px;z-index:2;width:38px;height:38px;border-radius:50%;background:#08080ddd;border:1px solid #ffffff40;color:#fff;font-size:22px;padding:0}
-#threee-product-image-wrap{background:#08080d;min-height:240px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#threee-product-image-wrap{background:#f1f0ed;min-height:240px;display:flex;align-items:center;justify-content:center;overflow:hidden}
 #threee-product-image{display:block;width:100%;max-height:68vh;object-fit:contain}
 #threee-product-no-image{padding:70px 20px;color:#8d879b;text-align:center}
 #threee-product-content{padding:22px}
@@ -445,6 +445,7 @@ function openProductDetail(product, card) {
   document.querySelector("#threee-product-name").textContent = product.name || "Producto";
   document.querySelector("#threee-product-price").textContent = product.installments || "";
   document.querySelector("#threee-product-transfer").innerHTML = `${escapeHTML(product.transferPrice ?? product.transfer_price ?? "")} <small>por transferencia</small>`;
+  document.querySelector("#threee-product-description").textContent = product.description || "Una prenda seleccionada por 3Estrellas. Consultanos si necesitás más información sobre el calce o los detalles.";
   const sizeSelect=document.querySelector("#threee-size-choice");
   const sizes=availableSizeEntries(product);
   sizeSelect.innerHTML='<option value="">Seleccioná un talle</option>'+sizes.map(([size])=>`<option value="${escapeHTML(size)}">${escapeHTML(size)}</option>`).join("");
