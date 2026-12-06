@@ -726,7 +726,9 @@
       });
       if (!restored.length) throw new Error("Las prendas de ese carrito ya no están disponibles.");
       cart = restored;
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(cart));
+      cartUpdatedAt = Date.now();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({items:cart,updatedAt:cartUpdatedAt}));
+      scheduleCartExpiry();
       localStorage.setItem(RECOVERY_SESSION_KEY, recoveryId);
       localStorage.setItem(RECOVERY_STARTED_KEY, recoveryId);
       pageUrl.searchParams.delete("recuperar");
