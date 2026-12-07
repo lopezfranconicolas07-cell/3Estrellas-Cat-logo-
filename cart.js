@@ -521,7 +521,7 @@
     const lastShown = Number(localStorage.getItem(CLUB_LAST_SHOWN_KEY) || 0);
     if (!lastShown || Date.now() - lastShown >= CLUB_INTERVAL_MS) {
       setTimeout(() => {
-        if (!document.querySelector("#threee-club-overlay")) return;
+        if (!widgetConfig.club || !document.querySelector("#threee-club-overlay")) return;
         localStorage.setItem(CLUB_LAST_SHOWN_KEY, String(Date.now()));
         overlay.classList.add("open");
         overlay.querySelector("#threee-club-phone").focus({preventScroll:true});
@@ -664,9 +664,30 @@
     }
   }
 
+  let widgetConfig = {cart:true,club:true,whatsapp:true};
+  async function loadWidgetConfig() {
+    try {
+      const response = await fetch("https://pwiakszymoicfqxvkchm.supabase.co/rest/v1/storefront_settings?id=eq.widgets&select=settings", {
+        headers:{apikey:RECOVERY_API_KEY,Authorization:"Bearer "+RECOVERY_API_KEY}
+      });
+      if(!response.ok) return;
+      const rows=await response.json();
+      if(rows[0]?.settings) widgetConfig={...widgetConfig,...rows[0].settings};
+      const cartButton=document.querySelector("#threee-cart-button");
+      const clubOverlay=document.querySelector("#threee-club-overlay");
+      const whatsappButton=document.querySelector("#threee-whatsapp-float");
+      if(cartButton) cartButton.hidden=widgetConfig.cart===false;
+      if(clubOverlay && widgetConfig.club===false) clubOverlay.classList.remove("open");
+      if(whatsappButton) whatsappButton.hidden=widgetConfig.whatsapp===false;
+    } catch(error) {
+      console.warn("No se pudieron cargar las preferencias de widgets.",error);
+    }
+  }
+
   function start() {
     scheduleCartExpiry();
     createInterface();
+    loadWidgetConfig();
     loadPromotions().then(renderCart);
     scanProducts();
     document.addEventListener("click", event => {
