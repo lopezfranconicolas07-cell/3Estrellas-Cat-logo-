@@ -268,6 +268,50 @@ button{
 @media(max-width:520px){.size-stock-row{grid-template-columns:1fr 85px auto}.size-stock-add{grid-template-columns:1fr auto}}
 @media(max-width:520px){.analytics-grid{gap:7px}.metric{padding:10px 8px}.metric strong{font-size:20px}.metric span{font-size:10px}}
 .home-toggles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.home-toggles label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);padding:10px;border-radius:9px}.home-toggles input{width:18px;height:18px}.home-product-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:340px;overflow:auto}.home-product-option{display:flex;align-items:center;gap:8px;border:1px solid var(--line);padding:8px;border-radius:9px}.home-product-option input{width:18px;height:18px}.home-product-option img{width:42px;height:50px;object-fit:cover}.home-slide-card{border:1px solid var(--line);padding:12px;border-radius:10px;margin:10px 0}.home-slide-card input{margin-bottom:7px}@media(max-width:600px){.home-toggles,.home-product-picker{grid-template-columns:1fr}}
+
+/* 3E ADMIN — navegación lateral y panel simplificado */
+#panel>.card:first-child{margin-bottom:18px;padding:16px 20px;border-radius:14px}
+.admin-layout{display:grid;grid-template-columns:226px minmax(0,1fr);gap:18px;align-items:start}
+.admin-sidebar{position:sticky;top:92px;background:#141119;border:1px solid var(--line);border-radius:14px;padding:14px;min-height:calc(100vh - 115px);display:flex;flex-direction:column}
+.sidebar-caption{font-size:10px;letter-spacing:1.8px;font-weight:900;color:#a78bfa;padding:5px 10px 14px}
+.admin-nav{display:flex;flex-direction:column;gap:4px;margin:0}
+.admin-nav .nav-group-label{font-size:9px;letter-spacing:1.5px;font-weight:900;color:#777080;padding:17px 10px 5px}
+.admin-nav button{display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:11px 10px;border-radius:9px;background:transparent;color:#bcb5c7;border:1px solid transparent;font-size:12px;min-height:42px}
+.admin-nav button span{width:18px;text-align:center;font-size:16px;color:#a78bfa}
+.admin-nav button:hover{background:#211b2a;color:#fff}
+.admin-nav button.active{background:#302044;border-color:#493365;color:#fff}
+.admin-nav button.active span{color:#c4a7ff}
+.admin-nav button:disabled{opacity:.35;cursor:not-allowed}
+.sidebar-help{margin-top:auto;padding:13px 10px 5px;border-top:1px solid var(--line);display:grid;gap:5px}
+.sidebar-help strong{font-size:11px}.sidebar-help span{font-size:10px;line-height:1.5;color:var(--muted)}
+.admin-content{min-width:0}
+.admin-content>.admin-page{margin:0 0 16px;border-radius:14px;padding:22px}
+.admin-content h2{letter-spacing:-.2px}
+.page-description{max-width:760px;font-size:13px;line-height:1.6}
+.admin-details{margin:16px 0;padding:13px 14px;border:1px solid var(--line);border-radius:11px;background:#100e14}
+.admin-details summary{cursor:pointer;font-weight:800;font-size:13px;list-style:none}
+.admin-details summary::-webkit-details-marker{display:none}
+.admin-details summary:after{content:"＋";float:right;color:#b79aff;font-size:17px}
+.admin-details[open] summary:after{content:"−"}
+.admin-details>.note{margin:10px 0 14px}
+@media(max-width:760px){
+ .admin-layout{grid-template-columns:minmax(0,1fr);gap:12px}
+ .admin-sidebar{position:sticky;top:0;z-index:20;min-height:0;padding:8px;border-radius:11px;backdrop-filter:blur(14px);background:rgba(20,17,25,.97)}
+ .sidebar-caption,.sidebar-help,.nav-group-label{display:none!important}
+ .admin-nav{flex-direction:row;overflow-x:auto;gap:5px;scrollbar-width:none;padding:0 1px 2px}
+ .admin-nav::-webkit-scrollbar{display:none}
+ .admin-nav button{flex:0 0 auto;width:auto;min-height:40px;padding:9px 11px;font-size:11px;white-space:nowrap}
+ .admin-nav button span{display:none}
+ .admin-content>.admin-page{padding:16px}
+}
+
+
+.widget-setting{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+.widget-setting strong{font-size:14px}.widget-setting p{margin:5px 0 0;color:var(--muted);font-size:12px;line-height:1.5;max-width:560px}
+.switch{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:12px;color:#d8c9ff}
+.switch input{width:19px;height:19px;accent-color:var(--accent)}
+@media(max-width:520px){.widget-setting{align-items:flex-start}.switch{padding-top:2px}}
+
 </style>
 </head>
 
@@ -336,15 +380,46 @@ button{
 
   </div>
 
-  <nav class="admin-nav" aria-label="Secciones de administración">
-    <button type="button" data-tab="analytics" class="active">Estadísticas</button><button type="button" data-tab="homepage">Inicio de la tienda</button>
-    <button type="button" data-tab="new">Nuevo producto</button>
-    <button type="button" data-tab="catalog">Catálogo actual</button>
-    <button type="button" data-tab="edit" id="editTab" disabled>Edición</button>
-    <button type="button" data-tab="promotions">Promociones</button>
-    <button type="button" data-tab="recovery">Carritos</button><button type="button" data-tab="orders">Pedidos</button>
-  </nav>
+  <div class="admin-layout">
+    <aside class="admin-sidebar">
+      <div class="sidebar-caption">GESTIÓN DE TIENDA</div>
+      <nav class="admin-nav" aria-label="Secciones de administración">
+        <div class="nav-group-label">GENERAL</div>
+        <button type="button" data-tab="analytics" class="active"><span>▦</span> Resumen</button>
+        <button type="button" data-tab="homepage"><span>⌂</span> Página principal</button>
+        <button type="button" data-tab="widgets"><span>◇</span> Widgets</button>
+        <div class="nav-group-label">CATÁLOGO</div>
+        <button type="button" data-tab="new"><span>＋</span> Nuevo producto</button>
+        <button type="button" data-tab="catalog"><span>▤</span> Productos</button>
+        <button type="button" data-tab="edit" id="editTab" disabled><span>✎</span> Edición</button>
+        <div class="nav-group-label">VENTAS</div>
+        <button type="button" data-tab="promotions"><span>%</span> Descuentos y promos</button>
+        <button type="button" data-tab="recovery"><span>↻</span> Carritos y 3E Club</button>
+        <button type="button" data-tab="orders"><span>▣</span> Pedidos</button>
+      </nav>
+      <div class="sidebar-help"><strong>¿Necesitás ayuda?</strong><span>Entrá en cada sección para ver qué podés administrar.</span></div>
+    </aside>
+    <div class="admin-content">
 
+  <section class="card admin-page hidden" id="widgetsPage" data-page="widgets">
+    <h2>Widgets de la tienda</h2>
+    <p class="page-description">Activá o desactivá las herramientas que acompañan al cliente mientras compra. Los cambios se aplican en la tienda online sin tocar el catálogo.</p>
+    <div class="widget-setting">
+      <div><strong>Carrito flotante</strong><p>Acceso permanente al carrito desde cualquier parte de la tienda.</p></div>
+      <label class="switch"><input type="checkbox" id="widgetCartEnabled" checked><span>Activo</span></label>
+    </div>
+    <div class="widget-setting">
+      <div><strong>3E Club</strong><p>Ventana para guardar el WhatsApp del cliente y ofrecer novedades. Respeta la frecuencia de aparición configurada.</p></div>
+      <label class="switch"><input type="checkbox" id="widgetClubEnabled" checked><span>Activo</span></label>
+    </div>
+    <div class="widget-setting">
+      <div><strong>WhatsApp flotante</strong><p>Botón de consulta rápida que permanece visible en la tienda.</p></div>
+      <label class="switch"><input type="checkbox" id="widgetWhatsappEnabled" checked><span>Activo</span></label>
+    </div>
+    <div class="actions"><button class="primary" id="saveWidgetsBtn" type="button">Guardar widgets</button><button id="resetWidgetsBtn" type="button">Restaurar recomendados</button></div>
+    <div id="widgetsStatus" class="status hidden"></div>
+    <p class="note">Consejo: mantené activo el carrito y WhatsApp. Si pausás 3E Club, no se mostrarán nuevas ventanas, pero los contactos ya guardados se conservan.</p>
+  </section>
   <section class="card admin-page hidden" id="homepagePage" data-page="homepage">
 <h2>Diseño de la página principal</h2>
 <p class="page-description">Administrá los banners y elegí qué productos aparecen destacados en la tienda.</p>
@@ -560,6 +635,9 @@ button{
       </select></div>
       <div><label>Valor (% o pesos, según tipo)</label><input id="promoValue" type="number" min="0" step="0.01" value="10"></div>
     </div>
+    <details class="admin-details">
+      <summary>Condiciones y opciones avanzadas</summary>
+      <p class="note">Usá estas opciones si querés limitar la promoción a ciertos productos, categorías, montos, fechas o combinar beneficios.</p>
     <div class="row">
       <div><label>Precio del grupo (solo 2x precio fijo)</label><input id="promoFixedPrice" type="number" min="0" step="1" placeholder="35000"></div>
       <div><label>Compra mínima ($)</label><input id="promoMinPurchase" type="number" min="0" step="1" value="0"></div>
@@ -585,6 +663,7 @@ button{
       <label><input id="promoStackable" type="checkbox" style="width:auto;margin-right:7px">Permitir combinar con otra promoción compatible</label>
       <label><input id="promoActive" type="checkbox" checked style="width:auto;margin-right:7px">Promoción activa</label>
     </div>
+    </details>
     <div class="actions">
       <button class="primary" id="savePromoBtn" type="button">Guardar promoción</button>
       <button id="cancelPromoBtn" type="button" class="hidden">Cancelar edición</button>
@@ -594,6 +673,8 @@ button{
     <h2 style="margin-top:24px">Promociones creadas</h2>
     <div id="promotionsList" class="muted">Cargando promociones…</div>
   </section>
+    </div>
+  </div>
 
 </section>
 
@@ -643,6 +724,25 @@ $("sizeStockEditor").addEventListener("input",event=>{const input=event.target.c
 $("sizeStockEditor").addEventListener("click",event=>{const button=event.target.closest("[data-remove-size]");if(!button)return;delete editingSizeStock[button.dataset.removeSize];renderSizeStockEditor(editingSizeStock);});
 function collectSizeStock(){const result={};$("sizeStockEditor").querySelectorAll("[data-size-qty]").forEach(input=>result[input.dataset.sizeQty]=Math.max(0,Math.floor(Number(input.value)||0)));return result;}
 
+
+let widgetAdmin={cart:true,club:true,whatsapp:true};
+async function loadWidgetSettingsAdmin(){
+  const {data,error}=await sb.from("storefront_settings").select("settings").eq("id","widgets").maybeSingle();
+  if(error){status($("widgetsStatus"),"No se pudieron cargar los widgets: "+error.message);return;}
+  widgetAdmin={cart:true,club:true,whatsapp:true,...(data?.settings||{})};
+  $("widgetCartEnabled").checked=widgetAdmin.cart!==false;
+  $("widgetClubEnabled").checked=widgetAdmin.club!==false;
+  $("widgetWhatsappEnabled").checked=widgetAdmin.whatsapp!==false;
+}
+$("saveWidgetsBtn").addEventListener("click",async()=>{
+  const settings={cart:$("widgetCartEnabled").checked,club:$("widgetClubEnabled").checked,whatsapp:$("widgetWhatsappEnabled").checked};
+  const {error}=await sb.from("storefront_settings").upsert({id:"widgets",settings,updated_at:new Date().toISOString()},{onConflict:"id"});
+  if(error){status($("widgetsStatus"),"No se pudieron guardar los widgets: "+error.message);return;}
+  widgetAdmin=settings;status($("widgetsStatus"),"Widgets actualizados. Los cambios se aplican al recargar la tienda.",true);
+});
+$("resetWidgetsBtn").addEventListener("click",()=>{
+  $("widgetCartEnabled").checked=true;$("widgetClubEnabled").checked=true;$("widgetWhatsappEnabled").checked=true;
+});
 
 let homeAdmin={heroSlides:[],featuredProductIds:[],showFeatured:true,showLatest:true,showCategories:true,showCatalog:true};
 async function loadHomepageSettingsAdmin(){
