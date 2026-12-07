@@ -674,6 +674,14 @@
       const card = addButton.closest(".product");
       if (card) addProduct(card);
     });
+    // Alta directa desde la ficha: no depende de que exista el botón auxiliar de la tarjeta.
+    document.addEventListener("threee:add-to-cart", event => {
+      const card = event.detail?.productCard;
+      const size = String(event.detail?.size || "").trim();
+      if (!card || !size || !card.classList.contains("product")) return;
+      card.dataset.selectedSize = size;
+      addProduct(card);
+    });
     const catalog = document.querySelector("#catalog");
     if (catalog) {
       new MutationObserver(() => {
