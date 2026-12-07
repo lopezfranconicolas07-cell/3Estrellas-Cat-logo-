@@ -265,7 +265,7 @@ footer{background:#111114;color:#d4d0dc;border:0;padding:30px 15px}
 
 <div class="announcement">3 CUOTAS SIN INTERÉS <span>✦</span> 20% OFF TRANSFERENCIA / EFECTIVO</div>
 <header class="site-header">
-  <button class="icon-button" id="menuToggle" type="button" aria-label="Ver categorías">☰</button>
+  <button class="icon-button" id="menuToggle" type="button" aria-label="Ver categorías" aria-expanded="false" aria-controls="filters">☰</button>
   <button class="icon-button search-trigger" id="searchToggle" type="button" aria-label="Buscar">⌕</button>
   <a class="brand" href="/" aria-label="3Estrellas inicio"><img src="logo.webp" alt="3Estrellas"></a>
   <button class="icon-button account-trigger" id="categoriesToggle" type="button" aria-label="Categorías">⌄</button>
@@ -420,7 +420,23 @@ document.querySelector("#heroPrev").addEventListener("click",()=>{const slides=c
 document.querySelector("#heroNext").addEventListener("click",()=>{const slides=currentSlides();if(!slides.length)return;activeHeroIndex=(activeHeroIndex+1)%slides.length;renderHero();});
 document.querySelector("#heroDots").addEventListener("click",event=>{const dot=event.target.closest("[data-hero-dot]");if(!dot)return;activeHeroIndex=Number(dot.dataset.heroDot);renderHero();});
 document.querySelector("#searchToggle").addEventListener("click",()=>{const wrap=document.querySelector("#searchWrap");wrap.classList.toggle("open");if(wrap.classList.contains("open"))document.querySelector("#search").focus();});
-document.querySelector("#menuToggle").addEventListener("click",()=>document.querySelector("#filters").scrollIntoView({behavior:"smooth",block:"center"}));
+const menuToggle=document.querySelector("#menuToggle");
+menuToggle.addEventListener("click",function(event){
+ event.stopPropagation();
+ const isOpen=filtersEl.classList.toggle("open");
+ menuToggle.setAttribute("aria-expanded",String(isOpen));
+});
+document.addEventListener("click",function(event){
+ if(!filtersEl.classList.contains("open"))return;
+ if(event.target.closest("#filters")||event.target.closest("#menuToggle"))return;
+ filtersEl.classList.remove("open");
+ menuToggle.setAttribute("aria-expanded","false");
+});
+document.addEventListener("keydown",function(event){
+ if(event.key==="Escape"&&filtersEl.classList.contains("open")){
+  filtersEl.classList.remove("open");menuToggle.setAttribute("aria-expanded","false");
+ }
+});
 document.querySelector("#categoriesToggle").addEventListener("click",()=>document.querySelector("#categoryShowcase").scrollIntoView({behavior:"smooth"}));
 document.querySelector("#headerCart").addEventListener("click",()=>document.querySelector("#threee-cart-button")?.click());
 document.addEventListener("click",event=>{
@@ -550,6 +566,8 @@ filtersEl.addEventListener("click", event => {
   if (!button) return;
   selected = button.dataset.category;
   renderFilters();
+  filtersEl.classList.remove("open");
+  menuToggle.setAttribute("aria-expanded","false");
   openCatalog(selected==="Todos"?null:selected);
   render();
 });
