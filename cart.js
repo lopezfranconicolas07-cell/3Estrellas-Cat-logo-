@@ -242,7 +242,8 @@
   function addProduct(card) {
     const product = getProductFromCard(card);
     delete card.dataset.selectedSize;
-    if (!product.name || !product.size || product.maxStock<1) { alert("Elegí un talle disponible."); return; }
+    // El selector de talle se abre desde la ficha del producto; no mostrar alertas nativas si aún no hay talle elegido.
+    if (!product.name || !product.size || product.maxStock < 1) return;
     const existing = cart.find(item => item.id === product.id && item.size === product.size);
     if (existing) {existing.maxStock=product.maxStock;if(existing.quantity>=product.maxStock){alert("No hay más unidades disponibles de ese talle.");return;}existing.quantity += 1;}
     else cart.push({ ...product, quantity: 1 });
