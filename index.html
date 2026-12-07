@@ -495,8 +495,11 @@ function openProductDetail(product, card) {
   const updateSize=()=>{product._selectedSize=sizeSelect.value;if(addProductButton)addProductButton.disabled=!sizeSelect.value;};
   sizeSelect.addEventListener("change",updateSize);updateSize();
   addProductButton?.addEventListener("click", () => {
-    const addButton = card?.querySelector(".threee-add");
-    if (addButton && sizeSelect.value) {card.dataset.selectedSize=sizeSelect.value;addButton.click();}
+    if (!card || !sizeSelect.value) return;
+    card.dataset.selectedSize = sizeSelect.value;
+    document.dispatchEvent(new CustomEvent("threee:add-to-cart", {
+      detail: { productCard: card, size: sizeSelect.value }
+    }));
     closeProductDetail();
   });
   modal.classList.add("open");
