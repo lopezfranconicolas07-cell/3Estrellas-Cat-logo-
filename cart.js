@@ -676,9 +676,9 @@
       const cartButton=document.querySelector("#threee-cart-button");
       const clubOverlay=document.querySelector("#threee-club-overlay");
       const whatsappButton=document.querySelector("#threee-whatsapp-float");
-      if(cartButton) cartButton.hidden=widgetConfig.cart===false;
+      if(cartButton) cartButton.style.display=widgetConfig.cart===false?"none":"";
       if(clubOverlay && widgetConfig.club===false) clubOverlay.classList.remove("open");
-      if(whatsappButton) whatsappButton.hidden=widgetConfig.whatsapp===false;
+      if(whatsappButton) whatsappButton.style.display=widgetConfig.whatsapp===false?"none":"";
     } catch(error) {
       console.warn("No se pudieron cargar las preferencias de widgets.",error);
     }
