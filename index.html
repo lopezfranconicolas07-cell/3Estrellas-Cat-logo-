@@ -146,7 +146,10 @@ body{background:#fff;color:var(--ink);font-family:'DM Sans',Arial,sans-serif;ove
 .brand img{display:block;max-width:min(230px,54vw);max-height:58px;object-fit:contain}
 .icon-button{position:relative;border:0;background:transparent;color:#15151a;padding:7px 3px;font-size:26px;font-weight:400;line-height:1;cursor:pointer}
 .icon-button svg{width:25px;height:25px;display:block;margin:auto}#threee-header-cart-count{position:absolute;top:0;right:-3px;min-width:16px;height:16px;border-radius:50%;background:var(--accent);color:#fff;font:700 9px 'DM Sans';display:grid;place-items:center}
-.category-nav{display:flex;gap:26px;justify-content:center;overflow:auto;padding:13px 18px;background:#fff;border-bottom:1px solid #eee;scrollbar-width:none}
+.category-nav{display:none;position:fixed;top:76px;left:12px;z-index:10020;width:min(270px,calc(100vw - 24px));max-height:calc(100dvh - 96px);overflow-y:auto;flex-direction:column;gap:0;padding:8px 0;background:#fff;border:1px solid #e9e5ef;border-radius:8px;box-shadow:0 14px 38px rgba(20,12,35,.2)}
+.category-nav.open{display:flex}
+.category-nav button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #f0edf3;background:#fff;color:#29252f;padding:14px 18px;font-size:12px;letter-spacing:1px;font-weight:800;text-transform:uppercase}
+.category-nav button.active{color:var(--violet);background:#f7f3ff;box-shadow:inset 3px 0 0 var(--violet)}
 .category-nav::-webkit-scrollbar{display:none}
 .category-nav button{border:0;background:none;color:#55515c;border-radius:0;padding:3px 0;font-size:11px;letter-spacing:1px;font-weight:800;text-transform:uppercase}
 .category-nav button.active{color:var(--violet);box-shadow:0 2px 0 var(--violet)}
