@@ -305,6 +305,13 @@ button{
  .admin-content>.admin-page{padding:16px}
 }
 
+
+.widget-setting{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 0;border-bottom:1px solid var(--line)}
+.widget-setting strong{font-size:14px}.widget-setting p{margin:5px 0 0;color:var(--muted);font-size:12px;line-height:1.5;max-width:560px}
+.switch{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:12px;color:#d8c9ff}
+.switch input{width:19px;height:19px;accent-color:var(--accent)}
+@media(max-width:520px){.widget-setting{align-items:flex-start}.switch{padding-top:2px}}
+
 </style>
 </head>
 
@@ -380,6 +387,7 @@ button{
         <div class="nav-group-label">GENERAL</div>
         <button type="button" data-tab="analytics" class="active"><span>▦</span> Resumen</button>
         <button type="button" data-tab="homepage"><span>⌂</span> Página principal</button>
+        <button type="button" data-tab="widgets"><span>◇</span> Widgets</button>
         <div class="nav-group-label">CATÁLOGO</div>
         <button type="button" data-tab="new"><span>＋</span> Nuevo producto</button>
         <button type="button" data-tab="catalog"><span>▤</span> Productos</button>
@@ -393,6 +401,25 @@ button{
     </aside>
     <div class="admin-content">
 
+  <section class="card admin-page hidden" id="widgetsPage" data-page="widgets">
+    <h2>Widgets de la tienda</h2>
+    <p class="page-description">Activá o desactivá las herramientas que acompañan al cliente mientras compra. Los cambios se aplican en la tienda online sin tocar el catálogo.</p>
+    <div class="widget-setting">
+      <div><strong>Carrito flotante</strong><p>Acceso permanente al carrito desde cualquier parte de la tienda.</p></div>
+      <label class="switch"><input type="checkbox" id="widgetCartEnabled" checked><span>Activo</span></label>
+    </div>
+    <div class="widget-setting">
+      <div><strong>3E Club</strong><p>Ventana para guardar el WhatsApp del cliente y ofrecer novedades. Respeta la frecuencia de aparición configurada.</p></div>
+      <label class="switch"><input type="checkbox" id="widgetClubEnabled" checked><span>Activo</span></label>
+    </div>
+    <div class="widget-setting">
+      <div><strong>WhatsApp flotante</strong><p>Botón de consulta rápida que permanece visible en la tienda.</p></div>
+      <label class="switch"><input type="checkbox" id="widgetWhatsappEnabled" checked><span>Activo</span></label>
+    </div>
+    <div class="actions"><button class="primary" id="saveWidgetsBtn" type="button">Guardar widgets</button><button id="resetWidgetsBtn" type="button">Restaurar recomendados</button></div>
+    <div id="widgetsStatus" class="status hidden"></div>
+    <p class="note">Consejo: mantené activo el carrito y WhatsApp. Si pausás 3E Club, no se mostrarán nuevas ventanas, pero los contactos ya guardados se conservan.</p>
+  </section>
   <section class="card admin-page hidden" id="homepagePage" data-page="homepage">
 <h2>Diseño de la página principal</h2>
 <p class="page-description">Administrá los banners y elegí qué productos aparecen destacados en la tienda.</p>
@@ -697,6 +724,25 @@ $("sizeStockEditor").addEventListener("input",event=>{const input=event.target.c
 $("sizeStockEditor").addEventListener("click",event=>{const button=event.target.closest("[data-remove-size]");if(!button)return;delete editingSizeStock[button.dataset.removeSize];renderSizeStockEditor(editingSizeStock);});
 function collectSizeStock(){const result={};$("sizeStockEditor").querySelectorAll("[data-size-qty]").forEach(input=>result[input.dataset.sizeQty]=Math.max(0,Math.floor(Number(input.value)||0)));return result;}
 
+
+let widgetAdmin={cart:true,club:true,whatsapp:true};
+async function loadWidgetSettingsAdmin(){
+  const {data,error}=await sb.from("storefront_settings").select("settings").eq("id","widgets").maybeSingle();
+  if(error){status($("widgetsStatus"),"No se pudieron cargar los widgets: "+error.message);return;}
+  widgetAdmin={cart:true,club:true,whatsapp:true,...(data?.settings||{})};
+  $("widgetCartEnabled").checked=widgetAdmin.cart!==false;
+  $("widgetClubEnabled").checked=widgetAdmin.club!==false;
+  $("widgetWhatsappEnabled").checked=widgetAdmin.whatsapp!==false;
+}
+$("saveWidgetsBtn").addEventListener("click",async()=>{
+  const settings={cart:$("widgetCartEnabled").checked,club:$("widgetClubEnabled").checked,whatsapp:$("widgetWhatsappEnabled").checked};
+  const {error}=await sb.from("storefront_settings").upsert({id:"widgets",settings,updated_at:new Date().toISOString()},{onConflict:"id"});
+  if(error){status($("widgetsStatus"),"No se pudieron guardar los widgets: "+error.message);return;}
+  widgetAdmin=settings;status($("widgetsStatus"),"Widgets actualizados. Los cambios se aplican al recargar la tienda.",true);
+});
+$("resetWidgetsBtn").addEventListener("click",()=>{
+  $("widgetCartEnabled").checked=true;$("widgetClubEnabled").checked=true;$("widgetWhatsappEnabled").checked=true;
+});
 
 let homeAdmin={heroSlides:[],featuredProductIds:[],showFeatured:true,showLatest:true,showCategories:true,showCatalog:true};
 async function loadHomepageSettingsAdmin(){
