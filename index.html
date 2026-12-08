@@ -396,7 +396,7 @@ function productDescription(product){
  return "Una prenda seleccionada por 3Estrellas para sumar estilo a tu día. Fácil de combinar y perfecta para crear outfits urbanos con identidad propia.";
 }
 function renderProductCard(product){
- return '<article class="product" data-product-id="'+escapeHTML(product.id)+'" data-size-stock="'+escapeHTML(JSON.stringify(product.size_stock||{}))+'"><button class="photo" type="button" data-open-product aria-label="Ver detalle de '+escapeHTML(product.name)+'">'+(product.image?'<img src="'+escapeHTML(product.image)+'" alt="'+escapeHTML(product.name)+'" loading="lazy" onerror="this.parentElement.textContent=\'Foto no disponible\';">':'FOTO DEL PRODUCTO')+'</button><div class="info"><div class="cat">'+escapeHTML(product.category)+'</div><div class="name">'+escapeHTML(product.name)+'</div><div class="price">'+escapeHTML(product.installments)+'</div><div class="price transfer">'+escapeHTML(product.transferPrice??product.transfer_price??"")+' <small>por transferencia</small></div><div class="size">Talles: '+escapeHTML(availableSizeEntries(product).map(([s])=>s).join(" · ")||"Sin stock")+'</div><div class="stock '+(stockTotal(product)>0?"":"unavailable")+'">'+(stockTotal(product)>0?"● Disponible":"● Sin stock")+'</div><button class="detail-button" type="button" data-open-product>VER FICHA DEL PRODUCTO</button></div></article>';
+ return '<article class="product" data-product-id="'+escapeHTML(product.id)+'" data-size-stock="'+escapeHTML(JSON.stringify(product.size_stock||{}))+'"><button class="photo" type="button" data-open-product aria-label="Ver detalle de '+escapeHTML(product.name)+'">'+(product.image?'<img src="'+escapeHTML(product.image)+'" alt="'+escapeHTML(product.name)+'" loading="lazy" decoding="async" onerror="this.parentElement.textContent=\'Foto no disponible\';">':'FOTO DEL PRODUCTO')+'</button><div class="info"><div class="cat">'+escapeHTML(product.category)+'</div><div class="name">'+escapeHTML(product.name)+'</div><div class="price">'+escapeHTML(product.installments)+'</div><div class="price transfer">'+escapeHTML(product.transferPrice??product.transfer_price??"")+' <small>por transferencia</small></div><div class="size">Talles: '+escapeHTML(availableSizeEntries(product).map(([s])=>s).join(" · ")||"Sin stock")+'</div><div class="stock '+(stockTotal(product)>0?"":"unavailable")+'">'+(stockTotal(product)>0?"● Disponible":"● Sin stock")+'</div><button class="detail-button" type="button" data-open-product>VER FICHA DEL PRODUCTO</button></div></article>';
 }
 function renderHome(){
  renderHero();
@@ -462,7 +462,6 @@ function render() {
   });
   catalogEl.innerHTML = filtered.map(renderProductCard).join("") || '<div class="empty">No hay productos en esta categoría.</div>';
   document.querySelector("#catalogCount").textContent=filtered.length+" PRENDAS";
-  renderHome();
 }
 
 
@@ -472,7 +471,7 @@ function openProductDetail(product, card) {
   const modal = document.querySelector("#threee-product-modal");
   const imageWrap = document.querySelector("#threee-product-image-wrap");
   imageWrap.innerHTML = product.image
-    ? `<img id="threee-product-image" src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}">`
+    ? `<img id="threee-product-image" src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}" decoding="async" onerror="this.remove();const fallback=document.createElement('div');fallback.id='threee-product-no-image';fallback.textContent='Foto no disponible';this.parentElement.appendChild(fallback);">`
     : '<div id="threee-product-no-image">FOTO DEL PRODUCTO</div>';
   document.querySelector("#threee-product-category").textContent = product.category || "3ESTRELLAS";
   document.querySelector("#threee-product-name").textContent = product.name || "Producto";
@@ -601,6 +600,7 @@ async function loadProductsFromSupabase() {
       if(homeResponse.ok){const rows=await homeResponse.json();if(rows[0]?.settings)homeSettings={...homeSettings,...rows[0].settings};}
     }catch(homeError){console.warn("Configuración de inicio no disponible.",homeError);}
     renderFilters();
+    renderHome();
     render();
     const directProduct = productFromCurrentUrl();
     if (directProduct) openProductDetail(directProduct, null);
