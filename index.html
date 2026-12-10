@@ -6,6 +6,10 @@
 <meta name="theme-color" content="#ffffff">
 <title>3Estrellas — Streetwear & Cultura Urbana</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://pwiakszymoicfqxvkchm.supabase.co" crossorigin>
+<link rel="preconnect" href="https://i.postimg.cc" crossorigin>
+<link rel="dns-prefetch" href="//i.postimg.cc">
+<link rel="dns-prefetch" href="//postimg.cc">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -207,7 +211,7 @@ body{background:#fff;color:var(--ink);font-family:'DM Sans',Arial,sans-serif;ove
 .catalog-section:not(.is-open){display:none}
 .catalog-section.is-open{display:block}
 .catalog-section .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
-.catalog-section .product{border:0;border-radius:0;background:#fff}
+.catalog-section .product{border:0;border-radius:0;background:#fff;content-visibility:auto;contain-intrinsic-size:auto 390px}
 .catalog-section .photo{border:0;border-radius:0;background:#f4f3f5;padding:0}
 .catalog-section .photo:after{display:none}
 .catalog-section .info{padding:12px 1px}
@@ -395,16 +399,17 @@ function productDescription(product){
  if(/bermuda|short/.test(name+" "+category)) return "Una alternativa cómoda y versátil para armar looks urbanos. Combinala con una remera amplia y tus zapatillas favoritas para un outfit relajado.";
  return "Una prenda seleccionada por 3Estrellas para sumar estilo a tu día. Fácil de combinar y perfecta para crear outfits urbanos con identidad propia.";
 }
-function renderProductCard(product){
- return '<article class="product" data-product-id="'+escapeHTML(product.id)+'" data-size-stock="'+escapeHTML(JSON.stringify(product.size_stock||{}))+'"><button class="photo" type="button" data-open-product aria-label="Ver detalle de '+escapeHTML(product.name)+'">'+(product.image?'<img src="'+escapeHTML(product.image)+'" alt="'+escapeHTML(product.name)+'" loading="lazy" decoding="async" onerror="this.parentElement.textContent=\'Foto no disponible\';">':'FOTO DEL PRODUCTO')+'</button><div class="info"><div class="cat">'+escapeHTML(product.category)+'</div><div class="name">'+escapeHTML(product.name)+'</div><div class="price">'+escapeHTML(product.installments)+'</div><div class="price transfer">'+escapeHTML(product.transferPrice??product.transfer_price??"")+' <small>por transferencia</small></div><div class="size">Talles: '+escapeHTML(availableSizeEntries(product).map(([s])=>s).join(" · ")||"Sin stock")+'</div><div class="stock '+(stockTotal(product)>0?"":"unavailable")+'">'+(stockTotal(product)>0?"● Disponible":"● Sin stock")+'</div><button class="detail-button" type="button" data-open-product>VER FICHA DEL PRODUCTO</button></div></article>';
+function renderProductCard(product, priority=false){
+ const imageAttrs=priority?'loading="eager" fetchpriority="high"':'loading="lazy"';
+ return '<article class="product" data-product-id="'+escapeHTML(product.id)+'" data-size-stock="'+escapeHTML(JSON.stringify(product.size_stock||{}))+'"><button class="photo" type="button" data-open-product aria-label="Ver detalle de '+escapeHTML(product.name)+'">'+(product.image?'<img src="'+escapeHTML(product.image)+'" alt="'+escapeHTML(product.name)+'" '+imageAttrs+' decoding="async" width="600" height="750" onerror="this.parentElement.textContent=\'Foto no disponible\';">':'FOTO DEL PRODUCTO')+'</button><div class="info"><div class="cat">'+escapeHTML(product.category)+'</div><div class="name">'+escapeHTML(product.name)+'</div><div class="price">'+escapeHTML(product.installments)+'</div><div class="price transfer">'+escapeHTML(product.transferPrice??product.transfer_price??"")+' <small>por transferencia</small></div><div class="size">Talles: '+escapeHTML(availableSizeEntries(product).map(([s])=>s).join(" · ")||"Sin stock")+'</div><div class="stock '+(stockTotal(product)>0?"":"unavailable")+'">'+(stockTotal(product)>0?"● Disponible":"● Sin stock")+'</div><button class="detail-button" type="button" data-open-product>VER FICHA DEL PRODUCTO</button></div></article>';
 }
 function renderHome(){
  renderHero();
  const featured=(homeSettings.featuredProductIds||[]).map(id=>products.find(p=>String(p.id)===String(id))).filter(Boolean);
  const featuredSection=document.querySelector("#featuredSection");featuredSection.style.display=homeSettings.showFeatured===false||!featured.length?"none":"";
- document.querySelector("#featuredProducts").innerHTML=featured.map(renderProductCard).join("")||'<p class="empty">Elegí productos destacados desde Administración.</p>';
+ document.querySelector("#featuredProducts").innerHTML=featured.map((product,index)=>renderProductCard(product,index<2)).join("")||'<p class="empty">Elegí productos destacados desde Administración.</p>';
  const latestSection=document.querySelector("#latestSection");latestSection.style.display=homeSettings.showLatest===false?"none":"";
- document.querySelector("#latestProducts").innerHTML=[...products].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,10).map(renderProductCard).join("");
+ document.querySelector("#latestProducts").innerHTML=[...products].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,10).map((product,index)=>renderProductCard(product,index<2)).join("");
  const categoriesSection=document.querySelector("#categoryShowcase");categoriesSection.style.display=homeSettings.showCategories===false?"none":"";
  document.querySelector("#categoryTiles").innerHTML=categories.filter(c=>c!=="Todos").map(category=>'<button type="button" class="category-tile" data-tile-category="'+escapeHTML(category)+'">'+escapeHTML(category)+'<span>↗</span></button>').join("");
  const editorial=document.querySelector("#editorialImage");
