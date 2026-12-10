@@ -706,8 +706,13 @@
     });
     const catalog = document.querySelector("#catalog");
     if (catalog) {
-      new MutationObserver(() => {
-        scanProducts(catalog);
+      // Procesar solo tarjetas nuevas, sin volver a recorrer todo el catálogo en cada cambio.
+      new MutationObserver(records => {
+        records.forEach(record => record.addedNodes.forEach(node => {
+          if (node.nodeType !== 1) return;
+          if (node.matches?.(".product")) addButtonToCard(node);
+          scanProducts(node);
+        }));
         restoreRecoveryCartFromLink();
       }).observe(catalog, { childList: true, subtree: true });
     }
