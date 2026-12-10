@@ -587,23 +587,18 @@ document.querySelector("#search").addEventListener("input", event => {
 
 async function loadProductsFromSupabase() {
   try {
-    const response = await fetch(`${SUPABASE_URL}/rest/v1/products?select=id,name,category,installments,transfer_price,size,size_stock,stock,image,created_at&order=created_at.asc`, {
-      headers: {
-        apikey: SUPABASE_PUBLISHABLE_KEY,
-        Authorization: `Bearer ${SUPABASE_PUBLISHABLE_KEY}`
-      }
-    });
-
-    if (!response.ok) throw new Error(`Supabase ${response.status}`);
-
+    const headers={apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+SUPABASE_PUBLISHABLE_KEY};
+    // Catálogo y configuración se descargan al mismo tiempo para evitar una espera en cadena.
+    const [response,homeResponse]=await Promise.all([
+      fetch(SUPABASE_URL+"/rest/v1/products?select=id,name,category,installments,transfer_price,size,size_stock,stock,image,created_at&order=created_at.asc",{headers}),
+      fetch(SUPABASE_URL+"/rest/v1/storefront_settings?id=eq.homepage&select=settings",{headers}).catch(error=>{console.warn("Configuración de inicio no disponible.",error);return null;})
+    ]);
+    if (!response.ok) throw new Error("Supabase "+response.status);
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error("Respuesta inválida");
     products = data.map(p => {const size_stock=p.size_stock&&Object.keys(p.size_stock).length?p.size_stock:{};return {...p,size_stock,stock:Object.values(size_stock).some(q=>Number(q)>0),transferPrice:p.transfer_price ?? ""};});
     categories = ["Todos", ...new Set(products.map(p => p.category).filter(Boolean))];
-    try{
-      const homeResponse=await fetch(`${SUPABASE_URL}/rest/v1/storefront_settings?id=eq.homepage&select=settings`,{headers:{apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:`Bearer ${SUPABASE_PUBLISHABLE_KEY}`}});
-      if(homeResponse.ok){const rows=await homeResponse.json();if(rows[0]?.settings)homeSettings={...homeSettings,...rows[0].settings};}
-    }catch(homeError){console.warn("Configuración de inicio no disponible.",homeError);}
+    if(homeResponse?.ok){try{const rows=await homeResponse.json();if(rows[0]?.settings)homeSettings={...homeSettings,...rows[0].settings};}catch(homeError){console.warn("Configuración de inicio no disponible.",homeError);}}
     renderFilters();
     renderHome();
     render();
@@ -614,7 +609,6 @@ async function loadProductsFromSupabase() {
     catalogEl.innerHTML = '<div class="empty">No pudimos cargar los productos. Volvé a intentarlo en unos instantes.</div>';
   }
 }
-
 renderFilters();
 loadProductsFromSupabase();
 
