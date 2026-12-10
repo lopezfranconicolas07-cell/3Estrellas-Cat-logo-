@@ -63,7 +63,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 15px;bor
 #threee-product-content{padding:22px}
 #threee-product-category{font-size:10px;letter-spacing:2px;color:#91a4ff;text-transform:uppercase;font-weight:800}
 #threee-product-name{font-size:clamp(23px,5vw,34px);line-height:1.05;margin:9px 0 17px}
-#threee-product-price{font-size:23px;font-weight:900}
+#threee-product-price{font-size:25px;font-weight:900;letter-spacing:-.5px}\n.threee-price-label,.threee-transfer-label{font-size:9px;font-weight:800;letter-spacing:1px;color:#777;margin-top:14px}\n.threee-transfer-label{margin-top:12px;color:#6d42d8}\n.threee-size-help{display:block;margin-top:8px;color:#777;font-size:10px;line-height:1.4}
 #threee-product-transfer{font-size:16px;color:#c4b5fd;margin-top:5px}
 #threee-product-transfer small{color:#aaa2b2;font-size:11px}
 #threee-product-size{margin-top:17px;padding:12px;border:1px solid #343044;border-radius:4px;color:#ddd}
@@ -222,7 +222,7 @@ body{background:#fff;color:var(--ink);font-family:'DM Sans',Arial,sans-serif;ove
 footer{background:#111114;color:#d4d0dc;border:0;padding:30px 15px}
 #threee-product-dialog{background:#fff;color:#111;border-color:#ddd;border-radius:0}
 #threee-product-content{color:#111}
-#threee-product-transfer{color:var(--violet)}
+#threee-product-transfer{color:var(--violet);font-size:18px;font-weight:800}\n.threee-price-label{color:#666}\n.threee-transfer-label{color:var(--violet)}\n.threee-size-help{color:#777}
 #threee-product-size{border-color:#ddd;color:#333}
 #threee-size-choice{background:#fff;color:#111;border-color:#ccc}
 #threee-product-add{background:var(--accent)}
@@ -308,9 +308,11 @@ footer{background:#111114;color:#d4d0dc;border:0;padding:30px 15px}
     <div id="threee-product-content">
       <div id="threee-product-category"></div>
       <h2 id="threee-product-name"></h2>
+      <div class="threee-price-label">PRECIO EN 3 CUOTAS SIN INTERÉS</div>
       <div id="threee-product-price"></div>
+      <div class="threee-transfer-label">PRECIO CON 20% OFF · TRANSFERENCIA O EFECTIVO</div>
       <div id="threee-product-transfer"></div>
-      <div id="threee-product-size"><label for="threee-size-choice">Elegí tu talle</label><select id="threee-size-choice"></select></div>
+      <div id="threee-product-size"><label for="threee-size-choice">ELEGÍ TU TALLE</label><select id="threee-size-choice"></select><small class="threee-size-help">Seleccioná un talle disponible para agregar la prenda al carrito.</small></div>
       <div id="threee-product-stock"></div>
       <p id="threee-product-description">Una prenda seleccionada por 3Estrellas. Consultanos si necesitás más información sobre el calce o los detalles.</p>
       <div id="threee-product-actions"></div>
