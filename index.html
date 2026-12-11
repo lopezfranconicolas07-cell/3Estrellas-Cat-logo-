@@ -411,7 +411,7 @@ function productDescription(product){
 function moneyNumber(value){const digits=String(value??"").replace(/[^0-9]/g,"");return digits?Number(digits):0;}
 function moneyText(value){return new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(Math.round(value||0));}
 function installmentPriceInfo(value){
- const m=String(value||"").match(/(\\d+)\\s*(?:cuotas?|x)\\s*(?:de)?\\s*\\$?\\s*([\\d.,]+)/i);
+ const m=String(value||"").match(/(\d+)\s*(?:cuotas?|x)\s*(?:de)?\s*\$?\s*([\d.,]+)/i);
  if(m){const count=Number(m[1]),monthly=moneyNumber(m[2]);return count&&monthly?{count,monthly,total:count*monthly}:null;}
  const amount=moneyNumber(value);return amount?{count:1,monthly:amount,total:amount}:null;
 }
@@ -556,7 +556,7 @@ function openProductDetail(product, card) {
 
 function renderSmartRecommendations(current){
  const host=document.querySelector("#threee-smart-recommendations");if(!host)return;
- const tokens=v=>String(v||"").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").split(/[^a-z0-9]+/).filter(x=>x.length>2);
+ const tokens=v=>String(v||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(/[^a-z0-9]+/).filter(x=>x.length>2);
  const currentTokens=new Set(tokens(current.name));
  const ranked=products.filter(p=>String(p.id)!==String(current.id)&&stockTotal(p)>0).map(p=>({p,score:(String(p.category||"").toLowerCase()===String(current.category||"").toLowerCase()?10:0)+tokens(p.name).filter(t=>currentTokens.has(t)).length*3+(p.image?1:0)})).sort((a,b)=>b.score-a.score||String(a.p.id).localeCompare(String(b.p.id))).slice(0,4);
  host.innerHTML=ranked.length?'<div class="threee-recommend-title">TAMBIÉN TE PUEDE GUSTAR</div><div class="threee-recommend-grid">'+ranked.map(({p})=>'<button type="button" class="threee-recommend-card" data-recommend-product="'+escapeHTML(p.id)+'">'+(p.image?'<img loading="lazy" src="'+escapeHTML(p.image)+'" alt="'+escapeHTML(p.name)+'">':'')+'<span>'+escapeHTML(p.name)+'</span><small>'+escapeHTML(p.installments||"")+'</small></button>').join("")+'</div>':"";
