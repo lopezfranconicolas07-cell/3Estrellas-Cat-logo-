@@ -411,7 +411,7 @@ function renderHome(){
  const categoriesSection=document.querySelector("#categoryShowcase");categoriesSection.style.display=homeSettings.showCategories===false?"none":"";
  document.querySelector("#categoryTiles").innerHTML=categories.filter(c=>c!=="Todos").map(category=>'<button type="button" class="category-tile" data-tile-category="'+escapeHTML(category)+'">'+escapeHTML(category)+'<span>↗</span></button>').join("");
  const editorial=document.querySelector("#editorialImage");
- if(homeSettings.editorialImageUrl){editorial.style.backgroundImage='url("'+String(homeSettings.editorialImageUrl).replace(/["\\]/g,"")+'")';editorial.textContent="";}
+ if(editorial&&homeSettings.editorialImageUrl){editorial.style.backgroundImage='url("'+String(homeSettings.editorialImageUrl).replace(/["\\]/g,"")+'")';editorial.textContent="";}
  const catalog=document.querySelector("#catalogSection");catalog.style.display=homeSettings.showCatalog===false?"none":"";
  document.querySelector("#catalogCount").textContent=products.length+" PRENDAS";
 }
@@ -440,7 +440,8 @@ document.addEventListener("keydown",function(event){
   filtersEl.classList.remove("open");menuToggle.setAttribute("aria-expanded","false");
  }
 });
-document.querySelector("#categoriesToggle").addEventListener("click",()=>document.querySelector("#categoryShowcase").scrollIntoView({behavior:"smooth"}));
+const categoriesToggle=document.querySelector("#categoriesToggle");
+if(categoriesToggle)categoriesToggle.addEventListener("click",()=>document.querySelector("#categoryShowcase")?.scrollIntoView({behavior:"smooth"}));
 document.querySelector("#headerCart").addEventListener("click",()=>document.querySelector("#threee-cart-button")?.click());
 document.addEventListener("click",event=>{
  const open=event.target.closest("[data-open-catalog]");if(open){openCatalog();return;}
