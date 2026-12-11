@@ -414,7 +414,7 @@ function productDescription(product){
 function threeeMoneyNumber(value){const digits=String(value??"").replace(/[^0-9]/g,"");return digits?Number(digits):0;}
 function threeeMoneyText(value){return new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(Math.round(value||0));}
 function threeeInstallmentInfo(value){
- const text=String(value||""),countMatch=text.match(/(\\d+)\\s*(?:cuotas?|x)/i),amountMatch=text.match(/\\$?\\s*([\\d][\\d.,]*)\\s*$/);
+ const text=String(value||""),countMatch=text.match(/(\d+)\s*(?:cuotas?|x)/i),amountMatch=text.match(/\$?\s*([\d][\d.,]*)\s*$/);
  if(!amountMatch)return null;
  const monthly=threeeMoneyNumber(amountMatch[1]),count=countMatch?Number(countMatch[1]):1;
  return monthly>0&&count>0?{count,monthly,total:monthly*count}:null;
@@ -429,8 +429,7 @@ function threeeProductPromotion(product,payment){
   const ids=(p.product_ids||[]).map(String),cats=(p.categories||[]).map(x=>String(x).trim().toLowerCase());
   if(ids.length&&!ids.includes(String(product.id)))return false;
   if(cats.length&&!cats.includes(String(product.category||"").trim().toLowerCase()))return false;
-  if(p.promotion_type==="fixed_amount"&&ids.length!==1)return false;
-  return p.promotion_type==="percentage"||p.promotion_type==="fixed_amount";
+  return p.promotion_type==="percentage";
  }).map(p=>({p,discount:p.promotion_type==="percentage"?original*Number(p.value||0)/100:Number(p.value||0)})).filter(x=>x.discount>0).sort((a,b)=>b.discount-a.discount);
  if(!promos.length)return null;
  const chosen=promos[0],discount=Math.min(original,chosen.discount);
@@ -445,7 +444,7 @@ function threeePriceMarkup(product,payment){
 }
 function renderSmartRecommendations(current){
  const host=document.querySelector("#threee-smart-recommendations");if(!host)return;
- const words=value=>String(value||"").toLowerCase().normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").split(/[^a-z0-9]+/).filter(x=>x.length>2);
+ const words=value=>String(value||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(/[^a-z0-9]+/).filter(x=>x.length>2);
  const currentWords=new Set(words(current.name));
  const ranked=products.filter(p=>String(p.id)!==String(current.id)&&stockTotal(p)>0).map(p=>{
   const sameCategory=String(p.category||"").trim().toLowerCase()===String(current.category||"").trim().toLowerCase();
