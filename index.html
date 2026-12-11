@@ -456,7 +456,7 @@ function renderSmartRecommendations(current){
 }
 function renderProductCard(product, priority=false){
  const imageAttrs=priority?'loading="eager" fetchpriority="high"':'loading="lazy"';
- return '<article class="product" data-product-id="'+escapeHTML(product.id)+'" data-size-stock="'+escapeHTML(JSON.stringify(product.size_stock||{}))+'"><button class="photo" type="button" data-open-product aria-label="Ver detalle de '+escapeHTML(product.name)+'">'+(product.image?'<img src="'+escapeHTML(product.image)+'" alt="'+escapeHTML(product.name)+'" '+imageAttrs+' decoding="async" width="600" height="750" onerror="this.parentElement.textContent=\'Foto no disponible\';">':'FOTO DEL PRODUCTO')+'</button><div class="info"><div class="cat">'+escapeHTML(product.category)+'</div><div class="name">'+escapeHTML(product.name)+'</div><div class="price">'+threeePriceMarkup(product,"card")+'</div><div class="price transfer">'+threeePriceMarkup(product,"transfer")+' <small>por transferencia</small></div><div class="size">Talles: '+escapeHTML(availableSizeEntries(product).map(([s])=>s).join(" · ")||"Sin stock")+'</div><div class="stock '+(stockTotal(product)>0?"":"unavailable")+'">'+(stockTotal(product)>0?"● Disponible":"● Sin stock")+'</div><button class="detail-button" type="button" data-open-product>VER FICHA DEL PRODUCTO</button></div></article>';
+ return '<article class="product" data-product-id="'+escapeHTML(product.id)+'" data-size-stock="'+escapeHTML(JSON.stringify(product.size_stock||{}))+'"><button class="photo" type="button" data-open-product aria-label="Ver detalle de '+escapeHTML(product.name)+'">'+(product.image?'<img src="'+escapeHTML(product.image)+'" alt="'+escapeHTML(product.name)+'" '+imageAttrs+' decoding="async" width="600" height="750">':'FOTO DEL PRODUCTO')+'</button><div class="info"><div class="cat">'+escapeHTML(product.category)+'</div><div class="name">'+escapeHTML(product.name)+'</div><div class="price">'+threeePriceMarkup(product,"card")+'</div><div class="price transfer">'+threeePriceMarkup(product,"transfer")+' <small>por transferencia</small></div><div class="size">Talles: '+escapeHTML(availableSizeEntries(product).map(([s])=>s).join(" · ")||"Sin stock")+'</div><div class="stock '+(stockTotal(product)>0?"":"unavailable")+'">'+(stockTotal(product)>0?"● Disponible":"● Sin stock")+'</div><button class="detail-button" type="button" data-open-product>VER FICHA DEL PRODUCTO</button></div></article>';
 }
 function renderHome(){
  renderHero();
@@ -532,7 +532,7 @@ function openProductDetail(product, card) {
   const modal = document.querySelector("#threee-product-modal");
   const imageWrap = document.querySelector("#threee-product-image-wrap");
   imageWrap.innerHTML = product.image
-    ? `<img id="threee-product-image" src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}" decoding="async" onerror="this.remove();const fallback=document.createElement('div');fallback.id='threee-product-no-image';fallback.textContent='Foto no disponible';this.parentElement.appendChild(fallback);">`
+    ? `<img id="threee-product-image" src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}" decoding="async">`
     : '<div id="threee-product-no-image">FOTO DEL PRODUCTO</div>';
   document.querySelector("#threee-product-category").textContent = product.category || "3ESTRELLAS";
   document.querySelector("#threee-product-name").textContent = product.name || "Producto";
