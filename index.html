@@ -76,17 +76,6 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 15px;bor
 .threee-buy-reassurance{display:grid;gap:7px;margin:16px 0;padding:13px;background:#f6f3fb;border:1px solid #eee8f8;color:#51416e;font-size:11px;font-weight:700}
 .threee-buy-reassurance span{display:block}
 #threee-product-actions{display:grid;gap:9px;margin-top:20px}
-.threee-old-price{display:inline-block;color:#888;text-decoration:line-through;font-size:.78em;font-weight:600;margin-right:7px}
-.threee-sale-price{display:inline-block;color:#d21f45;font-weight:900}
-.threee-sale-tag{display:inline-block;margin-left:7px;padding:4px 6px;background:#d21f45;color:#fff;font-size:9px;font-weight:900;letter-spacing:.7px;vertical-align:middle}
-.threee-recommendations{margin-top:24px;padding-top:18px;border-top:1px solid #eee}
-.threee-recommend-title{font-size:10px;font-weight:900;letter-spacing:1.5px;margin-bottom:12px}
-.threee-recommend-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.threee-recommend-card{display:flex;flex-direction:column;gap:5px;min-width:0;padding:0;border:0;background:#f7f6f8;color:#17151c;text-align:left;white-space:normal;border-radius:3px;overflow:hidden}
-.threee-recommend-card img{width:100%;aspect-ratio:1/1;object-fit:cover}
-.threee-recommend-card span,.threee-recommend-card small{padding:0 8px}
-.threee-recommend-card span{font-size:11px;font-weight:800}
-.threee-recommend-card small{padding-bottom:9px;color:#666;font-size:10px}
 #threee-product-actions a,#threee-product-actions button{display:block;width:100%;text-align:center;text-decoration:none;border-radius:4px;padding:14px;font-size:11px;font-weight:900;letter-spacing:.5px}
 #threee-product-add{background:#254bff;border:0;color:#fff}
 @media(min-width:650px){#threee-product-dialog{grid-template-columns:1.05fr .95fr}#threee-product-image-wrap{min-height:500px}#threee-product-image{max-height:82vh}#threee-product-content{align-self:center;padding:34px}}
@@ -330,7 +319,7 @@ footer{background:#111114;color:#d4d0dc;border:0;padding:30px 15px}
       <div id="threee-product-stock"></div>
       <div class="threee-detail-heading">DETALLES DE LA PRENDA</div><p id="threee-product-description">Consultanos por calce, tela o medidas antes de comprar.</p>
       <div class="threee-buy-reassurance"><span>✓ 3 cuotas sin interés</span><span>✓ 20% OFF por transferencia o efectivo</span></div>
-      <div id="threee-product-actions"></div><div id="threee-smart-recommendations" class="threee-recommendations"></div>
+      <div id="threee-product-actions"></div>
     </div>
   </section>
 </div>
@@ -408,35 +397,9 @@ function productDescription(product){
  const saved=String(product.description||"").trim();
  return saved || "¿Querés conocer el calce, la tela o las medidas? Escribinos y te ayudamos a elegir antes de comprar.";
 }
-function moneyNumber(value){const digits=String(value??"").replace(/[^0-9]/g,"");return digits?Number(digits):0;}
-function moneyText(value){return new Intl.NumberFormat("es-AR",{style:"currency",currency:"ARS",maximumFractionDigits:0}).format(Math.round(value||0));}
-function installmentPriceInfo(value){
- const m=String(value||"").match(/(\d+)\s*(?:cuotas?|x)\s*(?:de)?\s*\$?\s*([\d.,]+)/i);
- if(m){const count=Number(m[1]),monthly=moneyNumber(m[2]);return count&&monthly?{count,monthly,total:count*monthly}:null;}
- const amount=moneyNumber(value);return amount?{count:1,monthly:amount,total:amount}:null;
-}
-function productPromotion(product,payment){
- const now=Date.now(),base=payment==="card"?(installmentPriceInfo(product.installments)?.total||0):moneyNumber(product.transferPrice??product.transfer_price);
- if(!base)return null;
- const matches=(window.threeeActivePromotions||[]).filter(p=>{
-  if(!p.active||p.code||(p.starts_at&&new Date(p.starts_at).getTime()>now)||(p.ends_at&&new Date(p.ends_at).getTime()<now)||!(p.payment_methods||[]).includes(payment))return false;
-  if(Number(p.min_quantity||1)>1||Number(p.min_purchase||0)>base)return false;
-  const ids=(p.product_ids||[]).map(String),cats=(p.categories||[]).map(x=>String(x).toLowerCase());
-  return (!ids.length||ids.includes(String(product.id)))&&(!cats.length||cats.includes(String(product.category||"").toLowerCase()));
- }).map(p=>({p,discount:p.promotion_type==="percentage"?base*Number(p.value||0)/100:p.promotion_type==="fixed_amount"?Math.min(base,Number(p.value||0)):0})).filter(x=>x.discount>0).sort((a,b)=>b.discount-a.discount);
- return matches[0]?{discount:matches[0].discount,price:base-matches[0].discount}:null;
-}
-function productPriceMarkup(product){
- const card=productPromotion(product,"card"),transfer=productPromotion(product,"transfer")||productPromotion(product,"cash"),info=installmentPriceInfo(product.installments);
- let cardHtml=escapeHTML(product.installments||"");
- if(card&&info)cardHtml='<span class="threee-old-price">'+escapeHTML(info.count>1?info.count+" cuotas de "+moneyText(info.monthly):moneyText(info.total))+'</span><span class="threee-sale-price">'+escapeHTML(info.count>1?info.count+" cuotas de "+moneyText(card.price/info.count):moneyText(card.price))+'</span><span class="threee-sale-tag">OFERTA</span>';
- let transferHtml=escapeHTML(product.transferPrice??product.transfer_price??"");
- if(transfer)transferHtml='<span class="threee-old-price">'+escapeHTML(moneyText(moneyNumber(product.transferPrice??product.transfer_price)))+'</span><span class="threee-sale-price">'+escapeHTML(moneyText(transfer.price))+'</span>';
- return '<div class="price">'+cardHtml+'</div><div class="price transfer">'+transferHtml+' <small>por transferencia</small></div>';
-}
 function renderProductCard(product, priority=false){
  const imageAttrs=priority?'loading="eager" fetchpriority="high"':'loading="lazy"';
- return '<article class="product" data-product-id="'+escapeHTML(product.id)+'" data-size-stock="'+escapeHTML(JSON.stringify(product.size_stock||{}))+'"><button class="photo" type="button" data-open-product aria-label="Ver detalle de '+escapeHTML(product.name)+'">'+(product.image?'<img src="'+escapeHTML(product.image)+'" alt="'+escapeHTML(product.name)+'" '+imageAttrs+' decoding="async" width="600" height="750" onerror="this.parentElement.textContent=\\'Foto no disponible\\';">':'FOTO DEL PRODUCTO')+'</button><div class="info"><div class="cat">'+escapeHTML(product.category)+'</div><div class="name">'+escapeHTML(product.name)+'</div>'+productPriceMarkup(product)+'<div class="size">Talles: '+escapeHTML(availableSizeEntries(product).map(([s])=>s).join(" · ")||"Sin stock")+'</div><div class="stock '+(stockTotal(product)>0?"":"unavailable")+'">'+(stockTotal(product)>0?"● Disponible":"● Sin stock")+'</div><button class="detail-button" type="button" data-open-product>VER FICHA DEL PRODUCTO</button></div></article>';
+ return '<article class="product" data-product-id="'+escapeHTML(product.id)+'" data-size-stock="'+escapeHTML(JSON.stringify(product.size_stock||{}))+'"><button class="photo" type="button" data-open-product aria-label="Ver detalle de '+escapeHTML(product.name)+'">'+(product.image?'<img src="'+escapeHTML(product.image)+'" alt="'+escapeHTML(product.name)+'" '+imageAttrs+' decoding="async" width="600" height="750" onerror="this.parentElement.textContent=\'Foto no disponible\';">':'FOTO DEL PRODUCTO')+'</button><div class="info"><div class="cat">'+escapeHTML(product.category)+'</div><div class="name">'+escapeHTML(product.name)+'</div><div class="price">'+escapeHTML(product.installments)+'</div><div class="price transfer">'+escapeHTML(product.transferPrice??product.transfer_price??"")+' <small>por transferencia</small></div><div class="size">Talles: '+escapeHTML(availableSizeEntries(product).map(([s])=>s).join(" · ")||"Sin stock")+'</div><div class="stock '+(stockTotal(product)>0?"":"unavailable")+'">'+(stockTotal(product)>0?"● Disponible":"● Sin stock")+'</div><button class="detail-button" type="button" data-open-product>VER FICHA DEL PRODUCTO</button></div></article>';
 }
 function renderHome(){
  renderHero();
@@ -515,13 +478,8 @@ function openProductDetail(product, card) {
     : '<div id="threee-product-no-image">FOTO DEL PRODUCTO</div>';
   document.querySelector("#threee-product-category").textContent = product.category || "3ESTRELLAS";
   document.querySelector("#threee-product-name").textContent = product.name || "Producto";
-  const cardPromo=productPromotion(product,"card"),transferPromo=productPromotion(product,"transfer")||productPromotion(product,"cash"),installmentInfo=installmentPriceInfo(product.installments);
-  const cardPrice=document.querySelector("#threee-product-price");
-  if(cardPromo&&installmentInfo)cardPrice.innerHTML='<span class="threee-old-price">'+escapeHTML(installmentInfo.count>1?installmentInfo.count+" cuotas de "+moneyText(installmentInfo.monthly):moneyText(installmentInfo.total))+'</span><span class="threee-sale-price">'+escapeHTML(installmentInfo.count>1?installmentInfo.count+" cuotas de "+moneyText(cardPromo.price/installmentInfo.count):moneyText(cardPromo.price))+'</span><span class="threee-sale-tag">OFERTA ACTIVA</span>';
-  else cardPrice.textContent=product.installments||"";
-  const transferPrice=document.querySelector("#threee-product-transfer");
-  if(transferPromo)transferPrice.innerHTML='<span class="threee-old-price">'+escapeHTML(moneyText(moneyNumber(product.transferPrice??product.transfer_price)))+'</span><span class="threee-sale-price">'+escapeHTML(moneyText(transferPromo.price))+'</span> <small>por transferencia</small>';
-  else transferPrice.innerHTML=`${escapeHTML(product.transferPrice ?? product.transfer_price ?? "")} <small>por transferencia</small>`;
+  document.querySelector("#threee-product-price").textContent = product.installments || "";
+  document.querySelector("#threee-product-transfer").innerHTML = `${escapeHTML(product.transferPrice ?? product.transfer_price ?? "")} <small>por transferencia</small>`;
   document.querySelector("#threee-product-description").textContent = productDescription(product);
   const sizeSelect=document.querySelector("#threee-size-choice");
   const sizes=availableSizeEntries(product);
@@ -547,21 +505,12 @@ function openProductDetail(product, card) {
     }));
     closeProductDetail();
   });
-  renderSmartRecommendations(product);
   modal.classList.add("open");
   modal.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
   document.querySelector("#threee-product-close").focus();
 }
 
-function renderSmartRecommendations(current){
- const host=document.querySelector("#threee-smart-recommendations");if(!host)return;
- const tokens=v=>String(v||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(/[^a-z0-9]+/).filter(x=>x.length>2);
- const currentTokens=new Set(tokens(current.name));
- const ranked=products.filter(p=>String(p.id)!==String(current.id)&&stockTotal(p)>0).map(p=>({p,score:(String(p.category||"").toLowerCase()===String(current.category||"").toLowerCase()?10:0)+tokens(p.name).filter(t=>currentTokens.has(t)).length*3+(p.image?1:0)})).sort((a,b)=>b.score-a.score||String(a.p.id).localeCompare(String(b.p.id))).slice(0,4);
- host.innerHTML=ranked.length?'<div class="threee-recommend-title">TAMBIÉN TE PUEDE GUSTAR</div><div class="threee-recommend-grid">'+ranked.map(({p})=>'<button type="button" class="threee-recommend-card" data-recommend-product="'+escapeHTML(p.id)+'">'+(p.image?'<img loading="lazy" src="'+escapeHTML(p.image)+'" alt="'+escapeHTML(p.name)+'">':'')+'<span>'+escapeHTML(p.name)+'</span><small>'+escapeHTML(p.installments||"")+'</small></button>').join("")+'</div>':"";
-}
-document.addEventListener("click",event=>{const button=event.target.closest("[data-recommend-product]");if(!button)return;const product=products.find(p=>String(p.id)===String(button.dataset.recommendProduct));if(!product)return;const wrapper=document.createElement("div");wrapper.innerHTML=renderProductCard(product);openProductDetail(product,wrapper.firstElementChild);});
 function closeProductDetail() {
   const modal = document.querySelector("#threee-product-modal");
   if (!modal) return;
@@ -639,12 +588,10 @@ async function loadProductsFromSupabase() {
   try {
     const headers={apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+SUPABASE_PUBLISHABLE_KEY};
     // Catálogo y configuración se descargan al mismo tiempo para evitar una espera en cadena.
-    const [response,homeResponse,promoResponse]=await Promise.all([
-      fetch(SUPABASE_URL+"/rest/v1/products?select=id,name,category,installments,transfer_price,description,size,size_stock,stock,image,created_at&order=created_at.asc",{headers}),
-      fetch(SUPABASE_URL+"/rest/v1/storefront_settings?id=eq.homepage&select=settings",{headers}).catch(error=>{console.warn("Configuración de inicio no disponible.",error);return null;}),
-      fetch(SUPABASE_URL+"/rest/v1/promotions?select=*&active=eq.true",{headers}).catch(error=>{console.warn("Promociones visuales no disponibles.",error);return null;})
+    const [response,homeResponse]=await Promise.all([
+      fetch(SUPABASE_URL+"/rest/v1/products?select=id,name,category,installments,transfer_price,size,size_stock,stock,image,created_at&order=created_at.asc",{headers}),
+      fetch(SUPABASE_URL+"/rest/v1/storefront_settings?id=eq.homepage&select=settings",{headers}).catch(error=>{console.warn("Configuración de inicio no disponible.",error);return null;})
     ]);
-    window.threeeActivePromotions=promoResponse?.ok?await promoResponse.json():[];
     if (!response.ok) throw new Error("Supabase "+response.status);
     const data = await response.json();
     if (!Array.isArray(data)) throw new Error("Respuesta inválida");
