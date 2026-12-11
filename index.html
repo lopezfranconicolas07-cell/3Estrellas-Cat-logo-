@@ -407,6 +407,7 @@ function renderHero(){
  document.querySelector("#heroControls").style.display=slides.length>1?"flex":"none";
  dots.innerHTML=slides.map((_,i)=>'<button type="button" class="'+(i===activeHeroIndex?'active':'')+'" data-hero-dot="'+i+'" aria-label="Ir a imagen '+(i+1)+'"></button>').join("");
 }
+document.addEventListener("error",function(event){const img=event.target;if(!(img instanceof HTMLImageElement))return;const original=img.dataset.threeeOriginalSrc||img.src;if(!img.dataset.threeeOriginalSrc)img.dataset.threeeOriginalSrc=img.src;if(!img.dataset.threeeRetried){img.dataset.threeeRetried="1";const retry=new URL(original,location.href);retry.searchParams.set("_3e_retry",String(Date.now()));img.src=retry.href;return;}const product=img.closest("[data-product-id]");console.warn("[3E imagen no disponible]",{productId:product?product.dataset.productId:"sin ID",name:img.alt||"Imagen",url:original});const fallback=document.createElement("span");fallback.className="threee-image-fallback";fallback.textContent="Foto no disponible";fallback.title="No se pudo cargar: "+original;if(img.id==="threee-product-image"){const host=document.querySelector("#threee-product-image-wrap");if(host){host.innerHTML="";fallback.id="threee-product-no-image";host.appendChild(fallback);}}else if(img.parentElement)img.replaceWith(fallback);},true);
 function productDescription(product){
  const saved=String(product.description||"").trim();
  return saved || "¿Querés conocer el calce, la tela o las medidas? Escribinos y te ayudamos a elegir antes de comprar.";
