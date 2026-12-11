@@ -71,7 +71,10 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 15px;bor
 #threee-size-choice{width:100%;padding:13px;border-radius:5px;border:1px solid #55506d;background:#09090f;color:#fff;font-size:15px}
 #threee-product-stock{font-size:12px;margin:14px 0;color:#86efac}
 #threee-product-stock.unavailable{color:#fca5a5}
-#threee-product-description{color:#b7b7cc;font-size:13px;line-height:1.6;margin:14px 0}
+#threee-product-description{color:#555;font-size:13px;line-height:1.65;margin:8px 0 14px;white-space:pre-line}
+.threee-detail-heading{font-size:9px;font-weight:900;letter-spacing:1.5px;color:#777;margin-top:20px}
+.threee-buy-reassurance{display:grid;gap:7px;margin:16px 0;padding:13px;background:#f6f3fb;border:1px solid #eee8f8;color:#51416e;font-size:11px;font-weight:700}
+.threee-buy-reassurance span{display:block}
 #threee-product-actions{display:grid;gap:9px;margin-top:20px}
 #threee-product-actions a,#threee-product-actions button{display:block;width:100%;text-align:center;text-decoration:none;border-radius:4px;padding:14px;font-size:11px;font-weight:900;letter-spacing:.5px}
 #threee-product-add{background:#254bff;border:0;color:#fff}
@@ -314,7 +317,8 @@ footer{background:#111114;color:#d4d0dc;border:0;padding:30px 15px}
       <div id="threee-product-transfer"></div>
       <div id="threee-product-size"><label for="threee-size-choice">ELEGÍ TU TALLE</label><select id="threee-size-choice"></select><small class="threee-size-help">Seleccioná un talle disponible para agregar la prenda al carrito.</small></div>
       <div id="threee-product-stock"></div>
-      <p id="threee-product-description">Una prenda seleccionada por 3Estrellas. Consultanos si necesitás más información sobre el calce o los detalles.</p>
+      <div class="threee-detail-heading">DETALLES DE LA PRENDA</div><p id="threee-product-description">Consultanos por calce, tela o medidas antes de comprar.</p>
+      <div class="threee-buy-reassurance"><span>✓ 3 cuotas sin interés</span><span>✓ 20% OFF por transferencia o efectivo</span></div>
       <div id="threee-product-actions"></div>
     </div>
   </section>
@@ -391,15 +395,7 @@ function renderHero(){
 }
 function productDescription(product){
  const saved=String(product.description||"").trim();
- if(saved) return saved;
- const name=String(product.name||"").toLowerCase();
- const category=String(product.category||"").toLowerCase();
- if(/baggy|pantal[oó]n/.test(name+" "+category)) return "Un calce relajado con identidad urbana, ideal para combinar con remeras oversize y buzos. Una prenda versátil para armar outfits cómodos con personalidad.";
- if(/campera|buzo|hoodie|friza/.test(name+" "+category)) return "Una opción cómoda y urbana para sumar estilo a tus outfits. Ideal para combinar en capas y acompañarte en tus looks de todos los días.";
- if(/remera|tee|oversize|boxy/.test(name+" "+category)) return "Una prenda urbana de estilo relajado, fácil de combinar y pensada para darle personalidad a tu outfit. Va perfecto con baggy, jeans o bermudas.";
- if(/camiseta|f[uú]tbol|retro/.test(name+" "+category)) return "Inspirada en la estética clásica del fútbol, suma identidad y nostalgia a cualquier outfit. Ideal para combinar con prendas urbanas y llevar dentro o fuera de la cancha.";
- if(/bermuda|short/.test(name+" "+category)) return "Una alternativa cómoda y versátil para armar looks urbanos. Combinala con una remera amplia y tus zapatillas favoritas para un outfit relajado.";
- return "Una prenda seleccionada por 3Estrellas para sumar estilo a tu día. Fácil de combinar y perfecta para crear outfits urbanos con identidad propia.";
+ return saved || "¿Querés conocer el calce, la tela o las medidas? Escribinos y te ayudamos a elegir antes de comprar.";
 }
 function renderProductCard(product, priority=false){
  const imageAttrs=priority?'loading="eager" fetchpriority="high"':'loading="lazy"';
@@ -487,10 +483,11 @@ function openProductDetail(product, card) {
   document.querySelector("#threee-product-description").textContent = productDescription(product);
   const sizeSelect=document.querySelector("#threee-size-choice");
   const sizes=availableSizeEntries(product);
-  sizeSelect.innerHTML='<option value="">Seleccioná un talle</option>'+sizes.map(([size])=>`<option value="${escapeHTML(size)}">${escapeHTML(size)}</option>`).join("");
+  sizeSelect.innerHTML='<option value="">Seleccioná un talle</option>'+sizes.map(([size,quantity])=>`<option value="${escapeHTML(size)}">${escapeHTML(size)} · ${Number(quantity)} disponible${Number(quantity)===1?"":"s"}</option>`).join("");
   sizeSelect.disabled=!sizes.length;
   const stock = document.querySelector("#threee-product-stock");
-  stock.textContent = sizes.length ? "● Disponible por talle" : "● Sin stock";
+  const units=sizes.reduce((total,[,quantity])=>total+Math.max(0,Number(quantity)||0),0);
+  stock.textContent = sizes.length ? `● ${units} unidad${units===1?"":"es"} disponible${units===1?"":"s"} · Elegí tu talle` : "● Sin stock disponible";
   stock.classList.toggle("unavailable", !sizes.length);
   const actions = document.querySelector("#threee-product-actions");
   actions.dataset.productId = product.id;
