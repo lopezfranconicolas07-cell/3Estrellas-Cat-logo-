@@ -60,6 +60,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:30px 15px;bor
 #threee-product-dialog{position:relative;width:min(100%,850px);max-height:94vh;overflow:auto;background:#101018;border:1px solid #343044;border-radius:8px;box-shadow:0 24px 90px #000b;display:grid;grid-template-columns:1fr;}
 #threee-product-close{position:absolute;top:10px;right:10px;z-index:2;width:38px;height:38px;border-radius:50%;background:#08080ddd;border:1px solid #ffffff40;color:#fff;font-size:22px;padding:0}
 #threee-product-image-wrap{background:#f1f0ed;min-height:240px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#threee-product-gallery{display:flex;gap:8px;padding:10px;background:#f1f0ed;overflow-x:auto;justify-content:center}
+#threee-product-gallery:empty{display:none}
+#threee-product-gallery button{width:58px;height:70px;flex:0 0 58px;padding:2px;border:1px solid #b8b2c3;background:#fff;border-radius:5px;overflow:hidden;opacity:.72}
+#threee-product-gallery button.active{border:2px solid #8b5cf6;opacity:1}
+#threee-product-gallery img{width:100%;height:100%;object-fit:cover;display:block}
 #threee-product-image{display:block;width:100%;height:100%;min-height:240px;max-height:68vh;object-fit:cover;transform:scale(1.04)}
 #threee-product-no-image{padding:70px 20px;color:#8d879b;text-align:center}
 #threee-product-content{padding:22px}
@@ -340,7 +345,7 @@ body.is-maintenance #maintenanceScreen{display:grid!important}
 <div id="threee-product-modal" aria-hidden="true">
   <section id="threee-product-dialog" role="dialog" aria-modal="true" aria-labelledby="threee-product-name">
     <button id="threee-product-close" type="button" aria-label="Cerrar ficha">×</button>
-    <div id="threee-product-image-wrap"><div id="threee-product-no-image">FOTO DEL PRODUCTO</div></div>
+    <div id="threee-product-image-wrap"><div id="threee-product-no-image">FOTO DEL PRODUCTO</div></div><div id="threee-product-gallery" aria-label="Más fotos del producto"></div>
     <div id="threee-product-content">
       <div id="threee-product-category"></div>
       <h2 id="threee-product-name"></h2>
@@ -562,9 +567,12 @@ function openProductDetail(product, card) {
   trackProductEvent(product.id, "detail_view");
   const modal = document.querySelector("#threee-product-modal");
   const imageWrap = document.querySelector("#threee-product-image-wrap");
-  imageWrap.innerHTML = product.image
-    ? window.threeeImageMarkup(product.image,product.name,{id:"threee-product-image",width:1400,quality:84,priority:true,responsive:false,sizes:"100vw"})
+  const productImages=[product.image,product.image2].filter((url,index,all)=>url&&all.indexOf(url)===index);
+  imageWrap.innerHTML = productImages.length
+    ? window.threeeImageMarkup(productImages[0],product.name,{id:"threee-product-image",width:1400,quality:84,priority:true,responsive:false,sizes:"100vw"})
     : '<div id="threee-product-no-image">FOTO DEL PRODUCTO</div>';
+  const gallery=document.querySelector("#threee-product-gallery");
+  gallery.innerHTML=productImages.length>1?productImages.map((url,index)=>'<button type="button" data-product-image-index="'+index+'" class="'+(index===0?"active":"")+'" aria-label="Ver foto '+(index+1)+'">'+window.threeeImageMarkup(url,product.name+" · foto "+(index+1),{width:140,quality:72,responsive:false,sizes:"70px"})+'</button>').join(""):"";
   document.querySelector("#threee-product-category").textContent = product.category || "3ESTRELLAS";
   document.querySelector("#threee-product-name").textContent = product.name || "Producto";
   document.querySelector("#threee-product-price").innerHTML = threeePriceMarkup(product,"card");
@@ -635,6 +643,7 @@ document.addEventListener("click", event => {
   openProductDetail(product, card);
 });
 
+document.querySelector("#threee-product-gallery").addEventListener("click",event=>{const button=event.target.closest("[data-product-image-index]");if(!button)return;const index=Number(button.dataset.productImageIndex);const productId=document.querySelector("#threee-product-actions").dataset.productId;const product=products.find(item=>String(item.id)===String(productId));const images=product?[product.image,product.image2].filter((url,i,all)=>url&&all.indexOf(url)===i):[];if(!images[index])return;const wrap=document.querySelector("#threee-product-image-wrap");wrap.innerHTML=window.threeeImageMarkup(images[index],product.name,{id:"threee-product-image",width:1400,quality:84,priority:true,responsive:false,sizes:"100vw"});document.querySelectorAll("#threee-product-gallery button").forEach((item,i)=>item.classList.toggle("active",i===index));});
 document.querySelector("#threee-product-close").addEventListener("click", closeProductDetail);
 document.querySelector("#threee-product-actions").addEventListener("click", async event => {
   const productId = document.querySelector("#threee-product-actions").dataset.productId;
@@ -685,7 +694,7 @@ async function loadProductsFromSupabase() {
     const headers={apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+SUPABASE_PUBLISHABLE_KEY};
     // Catálogo y configuración se descargan al mismo tiempo para evitar una espera en cadena.
     const [response,homeResponse,promoResponse,maintenanceResponse]=await Promise.all([
-      fetch(SUPABASE_URL+"/rest/v1/products?select=id,name,category,installments,transfer_price,size,size_stock,stock,image,created_at&order=created_at.asc",{headers}),
+      fetch(SUPABASE_URL+"/rest/v1/products?select=id,name,category,installments,transfer_price,size,size_stock,stock,image,image2,created_at&order=created_at.asc",{headers}),
       fetch(SUPABASE_URL+"/rest/v1/storefront_settings?id=eq.homepage&select=settings",{headers}).catch(error=>{console.warn("Configuración de inicio no disponible.",error);return null;}),
       fetch(SUPABASE_URL+"/rest/v1/promotions?select=*&active=eq.true",{headers}).catch(error=>{console.warn("Promociones visuales no disponibles.",error);return null;}),
       fetch(SUPABASE_URL+"/rest/v1/storefront_settings?id=eq.maintenance&select=settings",{headers}).catch(error=>{console.warn("Estado de mantenimiento no disponible.",error);return null;})
