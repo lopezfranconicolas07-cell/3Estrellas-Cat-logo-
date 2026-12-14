@@ -388,6 +388,7 @@ button{
         <button type="button" data-tab="analytics" class="active"><span>▦</span> Resumen</button>
         <button type="button" data-tab="homepage"><span>⌂</span> Página principal</button>
         <button type="button" data-tab="widgets"><span>◇</span> Widgets</button>
+        <button type="button" data-tab="maintenance"><span>◉</span> Estado de la tienda</button>
         <div class="nav-group-label">CATÁLOGO</div>
         <button type="button" data-tab="new"><span>＋</span> Nuevo producto</button>
         <button type="button" data-tab="catalog"><span>▤</span> Productos</button>
@@ -401,6 +402,22 @@ button{
     </aside>
     <div class="admin-content">
 
+  <section class="card admin-page hidden" id="maintenancePage" data-page="maintenance">
+    <h2>Estado de la tienda</h2>
+    <p class="page-description">Pausá temporalmente el acceso al catálogo cuando estés haciendo cambios. El administrador seguirá funcionando normalmente.</p>
+    <div class="admin-details">
+      <div class="topbar">
+        <div><strong>Estado actual</strong><div id="maintenanceState" class="muted" style="margin-top:5px">Consultando…</div></div>
+        <span id="maintenanceStateIcon" style="font-size:25px">◉</span>
+      </div>
+    </div>
+    <div class="actions">
+      <button class="danger" id="closeStoreBtn" type="button">Apagar tienda</button>
+      <button class="primary" id="openStoreBtn" type="button">Abrir tienda</button>
+    </div>
+    <div id="maintenanceStatus" class="status hidden"></div>
+    <p class="note" style="margin-top:14px">Cuando esté apagada, los visitantes verán un aviso de actualización de 3Estrellas. Tus productos, pedidos y configuraciones no se eliminan ni se modifican.</p>
+  </section>
   <section class="card admin-page hidden" id="widgetsPage" data-page="widgets">
     <h2>Widgets de la tienda</h2>
     <p class="page-description">Activá o desactivá las herramientas que acompañan al cliente mientras compra. Los cambios se aplican en la tienda online sin tocar el catálogo.</p>
@@ -730,6 +747,35 @@ $("sizeStockEditor").addEventListener("click",event=>{const button=event.target.
 function collectSizeStock(){const result={};$("sizeStockEditor").querySelectorAll("[data-size-qty]").forEach(input=>result[input.dataset.sizeQty]=Math.max(0,Math.floor(Number(input.value)||0)));return result;}
 
 
+let maintenanceAdmin={enabled:false};
+function renderMaintenanceAdmin(){
+  const enabled=maintenanceAdmin.enabled===true;
+  $("maintenanceState").textContent=enabled?"TIENDA APAGADA · MODO MANTENIMIENTO":"TIENDA ACTIVA · VISIBLE PARA TODOS";
+  $("maintenanceState").style.color=enabled?"#fca5a5":"#86efac";
+  $("maintenanceStateIcon").textContent=enabled?"Ⅱ":"●";
+  $("maintenanceStateIcon").style.color=enabled?"#f87171":"#4ade80";
+  $("closeStoreBtn").disabled=enabled;
+  $("openStoreBtn").disabled=!enabled;
+}
+async function loadMaintenanceSettingsAdmin(){
+  const {data,error}=await sb.from("storefront_settings").select("settings").eq("id","maintenance").maybeSingle();
+  if(error){status($("maintenanceStatus"),"No se pudo consultar el estado: "+error.message);return;}
+  maintenanceAdmin={enabled:data?.settings?.enabled===true};
+  renderMaintenanceAdmin();
+}
+async function setStoreMaintenance(enabled){
+  $("closeStoreBtn").disabled=true;$("openStoreBtn").disabled=true;
+  const {error}=await sb.from("storefront_settings").upsert({id:"maintenance",settings:{enabled},updated_at:new Date().toISOString()},{onConflict:"id"});
+  if(error){
+    status($("maintenanceStatus"),"No se pudo cambiar el estado: "+error.message);
+    renderMaintenanceAdmin();return;
+  }
+  maintenanceAdmin={enabled};
+  renderMaintenanceAdmin();
+  status($("maintenanceStatus"),enabled?"Tienda apagada. Los visitantes ya verán el aviso de actualización.":"Tienda abierta nuevamente. El catálogo vuelve a estar disponible.",true);
+}
+$("closeStoreBtn").addEventListener("click",()=>setStoreMaintenance(true));
+$("openStoreBtn").addEventListener("click",()=>setStoreMaintenance(false));
 let widgetAdmin={cart:true,club:true,whatsapp:true};
 async function loadWidgetSettingsAdmin(){
   const {data,error}=await sb.from("storefront_settings").select("settings").eq("id","widgets").maybeSingle();
@@ -797,6 +843,7 @@ function switchAdminTab(tab){
   }
   if(tab === "analytics") loadAnalytics();
   if(tab === "homepage") loadHomepageSettingsAdmin();
+  if(tab === "maintenance") loadMaintenanceSettingsAdmin();
   if(tab === "promotions") loadPromotions();
   if(tab === "recovery") loadRecoverySessions();
   if(tab === "orders") loadOrders();
