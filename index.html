@@ -8,6 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://pwiakszymoicfqxvkchm.supabase.co" crossorigin>
 <link rel="preconnect" href="https://i.postimg.cc" crossorigin>
+<link rel="preconnect" href="https://images.weserv.nl" crossorigin>
+<link rel="dns-prefetch" href="//images.weserv.nl">
 <link rel="dns-prefetch" href="//i.postimg.cc">
 <link rel="dns-prefetch" href="//postimg.cc">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -363,6 +365,7 @@ body.is-maintenance #maintenanceScreen{display:grid!important}
 </a>
 
 
+<script src="image-optimizer.js?v=20261214-1"></script>
 <script>
 const WHATSAPP = "5492634250010";
 window.THREEE_WHATSAPP = WHATSAPP;
@@ -420,12 +423,22 @@ function renderHero(){
  const slides=currentSlides();const media=document.querySelector("#heroMedia"),copy=document.querySelector("#heroCopy"),dots=document.querySelector("#heroDots");
  if(!slides.length){media.innerHTML='<div class="hero-placeholder"><span>3E / STREET CULTURE</span></div>';copy.innerHTML='<p class="eyebrow">3ESTRELLAS · STREETWEAR</p><h1>VESTITE<br>A TU MANERA.</h1><p>Prendas con identidad. Encontrá tu próximo outfit.</p><a class="hero-cta" href="#featured">DESCUBRIR 3E</a>';document.querySelector("#heroControls").style.display="none";return;}
  activeHeroIndex=Math.min(activeHeroIndex,slides.length-1);const slide=slides[activeHeroIndex];
- media.innerHTML='<img src="'+escapeHTML(slide.image)+'" alt="'+escapeHTML(slide.title||"Colección 3Estrellas")+'">';
+ media.innerHTML=window.threeeImageMarkup(slide.image,slide.title||"Colección 3Estrellas",{width:1400,quality:82,priority:true,responsive:false,sizes:"100vw"});
  copy.innerHTML='<p class="eyebrow">3ESTRELLAS · STREETWEAR</p><h1>'+escapeHTML(slide.title||"VESTITE A TU MANERA.")+'</h1><p>'+escapeHTML(slide.subtitle||"Prendas con identidad.")+'</p><a class="hero-cta" href="'+(slide.category?'#catalogSection':'#featuredSection')+'" '+(slide.category?'data-hero-category="'+escapeHTML(slide.category)+'"':'')+'>'+escapeHTML(slide.cta||"DESCUBRIR 3E")+'</a>';
  document.querySelector("#heroControls").style.display=slides.length>1?"flex":"none";
  dots.innerHTML=slides.map((_,i)=>'<button type="button" class="'+(i===activeHeroIndex?'active':'')+'" data-hero-dot="'+i+'" aria-label="Ir a imagen '+(i+1)+'"></button>').join("");
 }
-document.addEventListener("error",function(event){const img=event.target;if(!(img instanceof HTMLImageElement))return;const original=img.dataset.threeeOriginalSrc||img.src;if(!img.dataset.threeeOriginalSrc)img.dataset.threeeOriginalSrc=img.src;if(!img.dataset.threeeRetried){img.dataset.threeeRetried="1";const retry=new URL(original,location.href);retry.searchParams.set("_3e_retry",String(Date.now()));img.src=retry.href;return;}const product=img.closest("[data-product-id]");console.warn("[3E imagen no disponible]",{productId:product?product.dataset.productId:"sin ID",name:img.alt||"Imagen",url:original});const fallback=document.createElement("span");fallback.className="threee-image-fallback";fallback.textContent="Foto no disponible";fallback.title="No se pudo cargar: "+original;if(img.id==="threee-product-image"){const host=document.querySelector("#threee-product-image-wrap");if(host){host.innerHTML="";fallback.id="threee-product-no-image";host.appendChild(fallback);}}else if(img.parentElement)img.replaceWith(fallback);},true);
+document.addEventListener("error",function(event){
+ const img=event.target;if(!(img instanceof HTMLImageElement))return;
+ const original=img.dataset.threeeOriginalSrc||img.src;
+ if(img.dataset.threeeOptimized==="1"&&img.dataset.threeeFallbackTried!=="1"){img.dataset.threeeFallbackTried="1";img.removeAttribute("srcset");img.src=original;return;}
+ if(img.dataset.threeeRetried!=="1"){img.dataset.threeeRetried="1";img.removeAttribute("srcset");try{const retry=new URL(original,location.href);retry.searchParams.set("_3e_retry",String(Date.now()));img.src=retry.href;return;}catch(_){}}
+ const product=img.closest("[data-product-id]");
+ console.warn("[3E imagen no disponible]",{productId:product?product.dataset.productId:"sin ID",name:img.alt||"Imagen",url:original});
+ const fallback=document.createElement("span");fallback.className="threee-image-fallback";fallback.textContent="Foto no disponible";fallback.title="No se pudo cargar: "+original;
+ if(img.id==="threee-product-image"){const host=document.querySelector("#threee-product-image-wrap");if(host){host.innerHTML="";fallback.id="threee-product-no-image";host.appendChild(fallback);}}
+ else if(img.parentElement)img.replaceWith(fallback);
+},true);
 function productDescription(product){
  const saved=String(product.description||"").trim();
  return saved || "¿Querés conocer el calce, la tela o las medidas? Escribinos y te ayudamos a elegir antes de comprar.";
@@ -470,11 +483,11 @@ function renderSmartRecommendations(current){
   const overlap=words(p.name).filter(word=>currentWords.has(word)).length;
   return {product:p,score:(sameCategory?10:0)+overlap*3+(p.image?1:0)};
  }).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,4);
- host.innerHTML=ranked.length?'<div class="threee-recommend-title">TAMBIÉN TE PUEDE GUSTAR</div><div class="threee-recommend-grid">'+ranked.map(({product:p})=>'<button type="button" class="threee-recommend-card" data-recommend-product="'+escapeHTML(p.id)+'">'+(p.image?'<img loading="lazy" src="'+escapeHTML(p.image)+'" alt="'+escapeHTML(p.name)+'">':'')+'<span>'+escapeHTML(p.name)+'</span><small>'+escapeHTML(p.installments||"")+'</small></button>').join("")+'</div>':"";
+ host.innerHTML=ranked.length?'<div class="threee-recommend-title">TAMBIÉN TE PUEDE GUSTAR</div><div class="threee-recommend-grid">'+ranked.map(({product:p})=>'<button type="button" class="threee-recommend-card" data-recommend-product="'+escapeHTML(p.id)+'">'+(p.image?window.threeeImageMarkup(p.image,p.name,{width:480,quality:78}):'')+'<span>'+escapeHTML(p.name)+'</span><small>'+escapeHTML(p.installments||"")+'</small></button>').join("")+'</div>':"";
 }
 function renderProductCard(product, priority=false){
  const imageAttrs=priority?'loading="eager" fetchpriority="high"':'loading="lazy"';
- return '<article class="product" data-product-id="'+escapeHTML(product.id)+'" data-size-stock="'+escapeHTML(JSON.stringify(product.size_stock||{}))+'"><button class="photo" type="button" data-open-product aria-label="Ver detalle de '+escapeHTML(product.name)+'">'+(product.image?'<img src="'+escapeHTML(product.image)+'" alt="'+escapeHTML(product.name)+'" '+imageAttrs+' decoding="async" width="600" height="750">':'FOTO DEL PRODUCTO')+'</button><div class="info"><div class="cat">'+escapeHTML(product.category)+'</div><div class="name">'+escapeHTML(product.name)+'</div><div class="price">'+threeePriceMarkup(product,"card")+'</div><div class="price transfer">'+threeePriceMarkup(product,"transfer")+' <small>por transferencia</small></div><div class="size">Talles: '+escapeHTML(availableSizeEntries(product).map(([s])=>s).join(" · ")||"Sin stock")+'</div><div class="stock '+(stockTotal(product)>0?"":"unavailable")+'">'+(stockTotal(product)>0?"● Disponible":"● Sin stock")+'</div><button class="detail-button" type="button" data-open-product>VER FICHA DEL PRODUCTO</button></div></article>';
+ return '<article class="product" data-product-id="'+escapeHTML(product.id)+'" data-size-stock="'+escapeHTML(JSON.stringify(product.size_stock||{}))+'"><button class="photo" type="button" data-open-product aria-label="Ver detalle de '+escapeHTML(product.name)+'">'+(product.image?window.threeeImageMarkup(product.image,product.name,{width:720,quality:80,priority:priority,responsive:true,sizes:"(max-width: 700px) 48vw, 245px",widthAttr:600,heightAttr:750}):'FOTO DEL PRODUCTO')+'</button><div class="info"><div class="cat">'+escapeHTML(product.category)+'</div><div class="name">'+escapeHTML(product.name)+'</div><div class="price">'+threeePriceMarkup(product,"card")+'</div><div class="price transfer">'+threeePriceMarkup(product,"transfer")+' <small>por transferencia</small></div><div class="size">Talles: '+escapeHTML(availableSizeEntries(product).map(([s])=>s).join(" · ")||"Sin stock")+'</div><div class="stock '+(stockTotal(product)>0?"":"unavailable")+'">'+(stockTotal(product)>0?"● Disponible":"● Sin stock")+'</div><button class="detail-button" type="button" data-open-product>VER FICHA DEL PRODUCTO</button></div></article>';
 }
 function renderHome(){
  renderHero();
@@ -550,7 +563,7 @@ function openProductDetail(product, card) {
   const modal = document.querySelector("#threee-product-modal");
   const imageWrap = document.querySelector("#threee-product-image-wrap");
   imageWrap.innerHTML = product.image
-    ? `<img id="threee-product-image" src="${escapeHTML(product.image)}" alt="${escapeHTML(product.name)}" decoding="async">`
+    ? window.threeeImageMarkup(product.image,product.name,{id:"threee-product-image",width:1400,quality:84,priority:true,responsive:false,sizes:"100vw"})
     : '<div id="threee-product-no-image">FOTO DEL PRODUCTO</div>';
   document.querySelector("#threee-product-category").textContent = product.category || "3ESTRELLAS";
   document.querySelector("#threee-product-name").textContent = product.name || "Producto";
@@ -709,6 +722,6 @@ loadProductsFromSupabase();
 
 </script>
 
-<script src="cart.js?v=20261206-9" defer></script>
+<script src="cart.js?v=20261214-1" defer></script>
 </body>
 </html>

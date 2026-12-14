@@ -585,14 +585,20 @@ button{
     <p class="note">Cada talle nuevo comienza con 1 unidad. Podés cambiar la cantidad o quitarlo.</p>
     <div class="row">
       <div>
-        <label>URL de la foto (Postimages)</label>
+        <label>Foto del producto</label>
 
         <input
           id="imageUrl"
           type="url"
-          placeholder="https://i.postimg.cc/.../foto.jpg"
+          placeholder="Pegá un enlace de Postimages o subí una foto abajo"
         >
-<div id="imagePreviewPanel" style="margin-top:12px;padding:12px;border:1px solid #dedbe5;background:#faf9fc"><strong style="font-size:11px">VISTA PREVIA Y ESTADO DE LA FOTO</strong><div style="display:flex;align-items:center;gap:12px;margin-top:8px"><div style="width:104px;height:124px;background:#eee;display:grid;place-items:center;overflow:hidden;flex:none"><img id="imagePreview" alt="Vista previa" style="display:none;width:100%;height:100%;object-fit:cover"><span id="imagePreviewEmpty" style="font-size:10px;color:#777">Sin foto</span></div><div id="imagePreviewStatus" class="note">Pegá el enlace para comprobar la foto.</div></div></div>
+        <div style="margin-top:10px;padding:12px;border:1px dashed #c9c3d4;background:#faf9fc;border-radius:6px">
+          <label for="imageFile" style="display:block;font-weight:700">O subí la foto desde tu dispositivo</label>
+          <input id="imageFile" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;width:100%;margin:8px 0">
+          <button type="button" id="uploadImageBtn">Comprimir y subir foto</button>
+          <div id="imageUploadStatus" class="note" aria-live="polite">Se optimiza a WebP, hasta 1600 px y calidad alta antes de guardarse.</div>
+        </div>
+<p class="note" style="margin:8px 0">Las fotos nuevas que subas se comprimen en WebP y se guardan en Supabase Storage. Los enlaces anteriores de Postimages se optimizan al mostrarse en la tienda.</p><div id="imagePreviewPanel" style="margin-top:12px;padding:12px;border:1px solid #dedbe5;background:#faf9fc"><strong style="font-size:11px">VISTA PREVIA Y ESTADO DE LA FOTO</strong><div style="display:flex;align-items:center;gap:12px;margin-top:8px"><div style="width:104px;height:124px;background:#eee;display:grid;place-items:center;overflow:hidden;flex:none"><img id="imagePreview" alt="Vista previa" style="display:none;width:100%;height:100%;object-fit:cover"><span id="imagePreviewEmpty" style="font-size:10px;color:#777">Sin foto</span></div><div id="imagePreviewStatus" class="note">Pegá el enlace para comprobar la foto.</div></div></div>
 
       </div>
 
@@ -1019,6 +1025,39 @@ function esc(v){
 }
 
 
+async function canvasToBlob(canvas,type,quality){return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("No se pudo comprimir la imagen.")),type,quality));}
+async function compressProductImage(file){
+ if(!file||!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Elegí una imagen JPG, PNG o WebP.");
+ if(file.size>20*1024*1024)throw new Error("La imagen supera 20 MB. Reducí su tamaño antes de subirla.");
+ let bitmap;try{bitmap=await createImageBitmap(file);}catch(_){bitmap=null;}
+ let source=bitmap;
+ if(!source)source=await new Promise((resolve,reject)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{URL.revokeObjectURL(url);resolve(img);};img.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("No se pudo leer la imagen."));};img.src=url;});
+ const originalWidth=source.width||source.naturalWidth,originalHeight=source.height||source.naturalHeight;
+ const scale=Math.min(1,1600/Math.max(originalWidth,originalHeight));
+ const canvas=document.createElement("canvas");canvas.width=Math.max(1,Math.round(originalWidth*scale));canvas.height=Math.max(1,Math.round(originalHeight*scale));
+ const ctx=canvas.getContext("2d",{alpha:true});if(!ctx)throw new Error("Este navegador no permite comprimir la imagen.");
+ ctx.drawImage(source,0,0,canvas.width,canvas.height);if(bitmap)bitmap.close();
+ let blob=await canvasToBlob(canvas,"image/webp",0.84),extension="webp";
+ if(blob.type!=="image/webp"){blob=await canvasToBlob(canvas,"image/jpeg",0.86);extension="jpg";}
+ return {blob,extension,width:canvas.width,height:canvas.height};
+}
+$("uploadImageBtn").addEventListener("click",async()=>{
+ const file=$("imageFile").files?.[0];if(!file){status($("imageUploadStatus"),"Primero elegí una fotografía.");return;}
+ const button=$("uploadImageBtn");button.disabled=true;button.textContent="Comprimiendo…";status($("imageUploadStatus"),"Preparando una versión liviana…");
+ try{
+  const optimized=await compressProductImage(file);
+  const suffix=(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(36).slice(2));
+  const path="products/"+Date.now()+"-"+suffix+"."+optimized.extension;button.textContent="Subiendo…";
+  const {data,error}=await sb.storage.from("product-images").upload(path,optimized.blob,{cacheControl:"31536000",contentType:optimized.blob.type,upsert:false});
+  if(error)throw error;
+  const {data:publicData}=sb.storage.from("product-images").getPublicUrl(data.path);
+  if(!publicData?.publicUrl)throw new Error("La foto se subió, pero no pudimos obtener su enlace público.");
+  $("imageUrl").value=publicData.publicUrl;await updateImagePreview();
+  const before=(file.size/1024/1024).toFixed(2),after=(optimized.blob.size/1024/1024).toFixed(2);
+  status($("imageUploadStatus"),"Lista: "+before+" MB → "+after+" MB · "+optimized.width+" × "+optimized.height+" px · WebP.",true);
+ }catch(error){console.error("3E image upload:",error);status($("imageUploadStatus"),"No se pudo subir: "+(error.message||"Revisá tu conexión e intentá nuevamente."));}
+ finally{button.disabled=false;button.textContent="Comprimir y subir foto";}
+});
 function checkProductImage(url){return new Promise(resolve=>{const img=new Image();let ended=false;const done=result=>{if(ended)return;ended=true;clearTimeout(timer);resolve(result);};const timer=setTimeout(()=>done({ok:false,message:"La imagen tardó más de 12 segundos en responder."}),12000);img.onload=()=>done(img.naturalWidth?{ok:true,width:img.naturalWidth,height:img.naturalHeight}:{ok:false,message:"El enlace no contiene una imagen válida."});img.onerror=()=>done({ok:false,message:"No se pudo cargar. Revisá el enlace directo y la disponibilidad de Postimages."});img.src=url;});}
 async function updateImagePreview(){const url=$("imageUrl").value.trim(),img=$("imagePreview"),empty=$("imagePreviewEmpty"),label=$("imagePreviewStatus");img.style.display="none";empty.style.display="block";if(!url){label.textContent="Pegá el enlace para comprobar la foto.";return;}let parsed;try{parsed=new URL(url);}catch{label.textContent="El enlace no tiene un formato válido.";return;}if(parsed.protocol!=="https:"&&parsed.protocol!=="http:"){label.textContent="Usá un enlace HTTP o HTTPS.";return;}label.textContent="Comprobando imagen…";const result=await checkProductImage(url);if($("imageUrl").value.trim()!==url)return;if(!result.ok){label.textContent="No disponible: "+result.message;return;}img.src=url;img.style.display="block";empty.style.display="none";label.textContent="Imagen cargada · "+result.width+" × "+result.height+" px"+(parsed.hostname==="i.postimg.cc"?" · Postimages":"");}
 $("imageUrl").addEventListener("change",updateImagePreview);$("imageUrl").addEventListener("input",()=>{clearTimeout(window._threeePreviewTimer);window._threeePreviewTimer=setTimeout(updateImagePreview,450);});
