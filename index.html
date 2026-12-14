@@ -266,7 +266,15 @@ footer{background:#111114;color:#d4d0dc;border:0;padding:30px 15px}
  .catalog-section .name{font-size:12px}
 }
 
-/* maintenance mode */
+#maintenanceScreen{display:none;min-height:100svh;padding:28px 22px;place-items:center;background:radial-gradient(ellipse at 50% 15%,#302044 0%,#100d15 55%,#09080c 100%);color:#f7f3fb;text-align:center;font-family:Arial,Helvetica,sans-serif}
+#maintenanceScreen .maintenance-card{width:min(100%,520px);padding:38px 24px;border:1px solid rgba(190,160,255,.22);border-radius:22px;background:rgba(19,15,25,.82);box-shadow:0 24px 80px rgba(0,0,0,.35)}
+#maintenanceScreen .maintenance-stars{font-size:30px;letter-spacing:9px;color:#c4a7ff;margin-bottom:22px}
+#maintenanceScreen .maintenance-brand{font-size:13px;font-weight:900;letter-spacing:4px;color:#c4a7ff}
+#maintenanceScreen h1{font-size:clamp(30px,7vw,48px);line-height:1.05;letter-spacing:-1.5px;margin:18px 0 12px}
+#maintenanceScreen p{font-size:15px;line-height:1.7;color:#c5bdcf;margin:0 auto;max-width:390px}
+#maintenanceScreen .maintenance-note{display:inline-block;margin-top:26px;padding:10px 15px;border:1px solid rgba(196,167,255,.25);border-radius:999px;color:#e4d8ff;font-size:11px;letter-spacing:1.3px;font-weight:800}
+body.is-maintenance> :not(#maintenanceScreen){display:none!important}
+body.is-maintenance #maintenanceScreen{display:grid!important}
 </style>
 <style id="threee-sales-recommendations-style">
 .threee-old-price{display:inline-block;color:#85818a;text-decoration:line-through;font-size:.82em;font-weight:600;margin-right:7px}
@@ -282,7 +290,16 @@ footer{background:#111114;color:#d4d0dc;border:0;padding:30px 15px}
 .threee-recommend-card small{font-size:10px;color:#68636d}
 </style>
 </head>
-<body>
+<body><section id="maintenanceScreen" role="status" aria-live="polite">
+  <div class="maintenance-card">
+    <div class="maintenance-stars">✦ ✦ ✦</div>
+    <div class="maintenance-brand">3ESTRELLAS</div>
+    <h1>Estamos actualizando la web.</h1>
+    <p>Estamos haciendo algunos ajustes para ofrecerte una mejor experiencia. En breve volvemos a abrir nuestra tienda online.</p>
+    <div class="maintenance-note">VOLVEMOS MUY PRONTO</div>
+  </div>
+</section>
+
 
 <div class="announcement">3 CUOTAS SIN INTERÉS <span>✦</span> 20% OFF TRANSFERENCIA / EFECTIVO</div>
 <header class="site-header">
@@ -654,11 +671,22 @@ async function loadProductsFromSupabase() {
   try {
     const headers={apikey:SUPABASE_PUBLISHABLE_KEY,Authorization:"Bearer "+SUPABASE_PUBLISHABLE_KEY};
     // Catálogo y configuración se descargan al mismo tiempo para evitar una espera en cadena.
-    const [response,homeResponse,promoResponse]=await Promise.all([
+    const [response,homeResponse,promoResponse,maintenanceResponse]=await Promise.all([
       fetch(SUPABASE_URL+"/rest/v1/products?select=id,name,category,installments,transfer_price,size,size_stock,stock,image,created_at&order=created_at.asc",{headers}),
       fetch(SUPABASE_URL+"/rest/v1/storefront_settings?id=eq.homepage&select=settings",{headers}).catch(error=>{console.warn("Configuración de inicio no disponible.",error);return null;}),
-      fetch(SUPABASE_URL+"/rest/v1/promotions?select=*&active=eq.true",{headers}).catch(error=>{console.warn("Promociones visuales no disponibles.",error);return null;})
+      fetch(SUPABASE_URL+"/rest/v1/promotions?select=*&active=eq.true",{headers}).catch(error=>{console.warn("Promociones visuales no disponibles.",error);return null;}),
+      fetch(SUPABASE_URL+"/rest/v1/storefront_settings?id=eq.maintenance&select=settings",{headers}).catch(error=>{console.warn("Estado de mantenimiento no disponible.",error);return null;})
     ]);
+    if(maintenanceResponse?.ok){
+      try{
+        const maintenanceRows=await maintenanceResponse.json();
+        if(maintenanceRows[0]?.settings?.enabled===true){
+          document.body.classList.add("is-maintenance");
+          document.title="3Estrellas · Volvemos pronto";
+          return;
+        }
+      }catch(maintenanceError){console.warn("No se pudo leer el estado de mantenimiento.",maintenanceError);}
+    }
     window.threeeActivePromotions=promoResponse?.ok?await promoResponse.json():[];
     if (!response.ok) throw new Error("Supabase "+response.status);
     const data = await response.json();
