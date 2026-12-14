@@ -599,6 +599,7 @@ button{
           <div id="imageUploadStatus" class="note" aria-live="polite">Se optimiza a WebP, hasta 1600 px y calidad alta antes de guardarse.</div>
         </div>
 <p class="note" style="margin:8px 0">Las fotos nuevas que subas se comprimen en WebP y se guardan en Supabase Storage. Los enlaces anteriores de Postimages se optimizan al mostrarse en la tienda.</p><div id="imagePreviewPanel" style="margin-top:12px;padding:12px;border:1px solid #dedbe5;background:#faf9fc"><strong style="font-size:11px">VISTA PREVIA Y ESTADO DE LA FOTO</strong><div style="display:flex;align-items:center;gap:12px;margin-top:8px"><div style="width:104px;height:124px;background:#eee;display:grid;place-items:center;overflow:hidden;flex:none"><img id="imagePreview" alt="Vista previa" style="display:none;width:100%;height:100%;object-fit:cover"><span id="imagePreviewEmpty" style="font-size:10px;color:#777">Sin foto</span></div><div id="imagePreviewStatus" class="note">Pegá el enlace para comprobar la foto.</div></div></div>
+<label for="image2Url">Segunda foto (opcional) · espalda o detalle</label><input id="image2Url" type="url" placeholder="Pegá el segundo enlace de imagen"><label style="display:flex;align-items:center;gap:8px;color:#555;font-size:12px"><input id="clearImage2" type="checkbox" style="width:17px;height:17px"> Quitar segunda foto guardada</label><div id="image2PreviewPanel" style="margin-top:8px;padding:10px;border:1px solid #dedbe5;background:#faf9fc;display:flex;align-items:center;gap:12px"><div style="width:78px;height:96px;background:#eee;display:grid;place-items:center;overflow:hidden;flex:none"><img id="image2Preview" alt="Vista previa segunda foto" style="display:none;width:100%;height:100%;object-fit:cover"><span id="image2PreviewEmpty" style="font-size:10px;color:#777">Sin foto</span></div><div id="image2PreviewStatus" class="note">Opcional: agregá una segunda vista de la prenda.</div></div>
 
       </div>
 
@@ -1061,6 +1062,8 @@ $("uploadImageBtn").addEventListener("click",async()=>{
 function checkProductImage(url){return new Promise(resolve=>{const img=new Image();let ended=false;const done=result=>{if(ended)return;ended=true;clearTimeout(timer);resolve(result);};const timer=setTimeout(()=>done({ok:false,message:"La imagen tardó más de 12 segundos en responder."}),12000);img.onload=()=>done(img.naturalWidth?{ok:true,width:img.naturalWidth,height:img.naturalHeight}:{ok:false,message:"El enlace no contiene una imagen válida."});img.onerror=()=>done({ok:false,message:"No se pudo cargar. Revisá el enlace directo y la disponibilidad de Postimages."});img.src=url;});}
 async function updateImagePreview(){const url=$("imageUrl").value.trim(),img=$("imagePreview"),empty=$("imagePreviewEmpty"),label=$("imagePreviewStatus");img.style.display="none";empty.style.display="block";if(!url){label.textContent="Pegá el enlace para comprobar la foto.";return;}let parsed;try{parsed=new URL(url);}catch{label.textContent="El enlace no tiene un formato válido.";return;}if(parsed.protocol!=="https:"&&parsed.protocol!=="http:"){label.textContent="Usá un enlace HTTP o HTTPS.";return;}label.textContent="Comprobando imagen…";const result=await checkProductImage(url);if($("imageUrl").value.trim()!==url)return;if(!result.ok){label.textContent="No disponible: "+result.message;return;}img.src=url;img.style.display="block";empty.style.display="none";label.textContent="Imagen cargada · "+result.width+" × "+result.height+" px"+(parsed.hostname==="i.postimg.cc"?" · Postimages":"");}
 $("imageUrl").addEventListener("change",updateImagePreview);$("imageUrl").addEventListener("input",()=>{clearTimeout(window._threeePreviewTimer);window._threeePreviewTimer=setTimeout(updateImagePreview,450);});
+async function updateImage2Preview(){const url=$("image2Url").value.trim(),img=$("image2Preview"),empty=$("image2PreviewEmpty"),label=$("image2PreviewStatus");img.style.display="none";empty.style.display="block";if(!url){label.textContent="Opcional: agregá una segunda vista de la prenda.";return;}let parsed;try{parsed=new URL(url);}catch{label.textContent="El enlace no tiene un formato válido.";return;}if(parsed.protocol!=="https:"&&parsed.protocol!=="http:"){label.textContent="Usá un enlace HTTP o HTTPS.";return;}label.textContent="Comprobando segunda foto…";const result=await checkProductImage(url);if($("image2Url").value.trim()!==url)return;if(!result.ok){label.textContent="No disponible: "+result.message;return;}img.src=url;img.style.display="block";empty.style.display="none";label.textContent="Segunda imagen cargada · "+result.width+" × "+result.height+" px";}
+$("image2Url").addEventListener("change",updateImage2Preview);$("image2Url").addEventListener("input",()=>{clearTimeout(window._threeePreview2Timer);window._threeePreview2Timer=setTimeout(updateImage2Preview,450);});$("clearImage2").addEventListener("change",()=>{if($("clearImage2").checked){$("image2Url").value="";updateImage2Preview();}});
 function reset(){
 
   [
@@ -1071,6 +1074,7 @@ function reset(){
     "transferPrice",
     "size",
     "imageUrl",
+    "image2Url",
     "description"
   ]
   .forEach(
@@ -1081,6 +1085,8 @@ function reset(){
   $("stock").checked = true;
   renderSizeStockEditor({});
   updateImagePreview();
+  $("clearImage2").checked=false;
+  updateImage2Preview();
 
 
   $("formTitle").textContent =
@@ -1141,7 +1147,10 @@ window.editProduct = id => {
 
   $("imageUrl").value =
     p.image || "";
+  $("image2Url").value = p.image2 || "";
+  $("clearImage2").checked=false;
   updateImagePreview();
+  updateImage2Preview();
 
   $("description").value = p.description || "";
 
@@ -1353,6 +1362,7 @@ async () => {
     $("imageUrl")
       .value
       .trim();
+  const image2Url=$("image2Url").value.trim();
 
 
   if(
@@ -1369,6 +1379,15 @@ async () => {
 
   }
 
+
+  if(image2Url){
+    let parsed2;try{parsed2=new URL(image2Url);}catch{status($("saveStatus"),"El enlace de la segunda foto no es válido.");return;}
+    if(parsed2.protocol!=="https:"&&parsed2.protocol!=="http:"){status($("saveStatus"),"La segunda foto debe usar HTTP o HTTPS.");return;}
+    $("saveBtn").disabled=true;$("saveBtn").textContent="Comprobando segunda foto…";
+    const checked2=await checkProductImage(image2Url);
+    $("saveBtn").disabled=false;$("saveBtn").textContent=id?"Guardar cambios":"Guardar producto";
+    if(!checked2.ok){status($("saveStatus"),"No se guardó: "+checked2.message);$("image2PreviewStatus").textContent="No disponible: "+checked2.message;return;}
+  }
 
   if(imageUrl){
     let parsed;try{parsed=new URL(imageUrl);}catch{status($("saveStatus"),"El enlace de la foto no es válido.");return;}
@@ -1402,6 +1421,11 @@ async () => {
 
   }
 
+
+  if($("clearImage2").checked) payload.image2="";
+  else if(image2Url) payload.image2=image2Url;
+  else if(id){const current=products.find(x=>x.id==id);if(current)payload.image2=current.image2||"";}
+  else payload.image2="";
 
   try{
 
