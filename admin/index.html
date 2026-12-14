@@ -349,13 +349,29 @@ button{
   >
 
   <div class="actions">
-    <button class="primary" id="loginBtn">
+    <button class="primary" id="loginBtn" type="button">
       Ingresar
+    </button>
+    <button id="forgotPasswordBtn" type="button">
+      ¿Olvidaste tu contraseña?
     </button>
   </div>
 
   <div id="loginStatus" class="status hidden"></div>
 
+</section>
+
+<section id="resetPasswordCard" class="card hidden">
+  <h1>Crear nueva contraseña</h1>
+  <p class="muted">Ingresá una contraseña nueva para recuperar el acceso al administrador de 3Estrellas.</p>
+  <label>Nueva contraseña</label>
+  <input id="newPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Mínimo 8 caracteres">
+  <label>Repetir contraseña</label>
+  <input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Volvé a escribirla">
+  <div class="actions">
+    <button class="primary" id="saveNewPasswordBtn" type="button">Guardar nueva contraseña</button>
+  </div>
+  <div id="resetPasswordStatus" class="status hidden"></div>
 </section>
 
 
@@ -1159,45 +1175,74 @@ async id => {
 
 $("loginBtn").onclick =
 async () => {
-
-  clearStatus(
-    $("loginStatus")
-  );
-
-
-  const {
-    error
-  } =
-  await sb.auth.signInWithPassword({
-
-    email:
-      $("email")
-        .value
-        .trim(),
-
-    password:
-      $("password")
-        .value
-
-  });
-
-
-  if(error){
-
-    status(
-      $("loginStatus"),
-      error.message
-    );
-
+  clearStatus($("loginStatus"));
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  if(!email || !password){
+    status($("loginStatus"),"Ingresá tu correo y contraseña.");
     return;
-
   }
-
-
+  const {error} = await sb.auth.signInWithPassword({email,password});
+  if(error){
+    status($("loginStatus"),error.message);
+    return;
+  }
   await init();
-
 };
 
+$("forgotPasswordBtn").onclick = async () => {
+  clearStatus($("loginStatus"));
+  const email = $("email").value.trim();
+  if(!email){
+    status($("loginStatus"),"Primero ingresá el correo de tu cuenta administradora.");
+    $("email").focus();
+    return;
+  }
+  const button = $("forgotPasswordBtn");
+  button.disabled = true;
+  button.textContent = "Enviando…";
+  try{
+    const redirectTo = window.location.origin + window.location.pathname;
+    const {error} = await sb.auth.resetPasswordForEmail(email,{redirectTo});
+    if(error) throw error;
+    status($("loginStatus"),"Si el correo corresponde a una cuenta, recibirás un enlace para crear una nueva contraseña. Revisá también Spam o Correo no deseado.",true);
+  }catch(error){
+    status($("loginStatus"),"No se pudo enviar el enlace: "+(error.message||String(error)));
+  }finally{
+    button.disabled = false;
+    button.textContent = "¿Olvidaste tu contraseña?";
+  }
+};
+
+$("saveNewPasswordBtn").onclick = async () => {
+  clearStatus($("resetPasswordStatus"));
+  const password = $("newPassword").value;
+  const confirmation = $("confirmNewPassword").value;
+  if(password.length < 8){
+    status($("resetPasswordStatus"),"La contraseña debe tener al menos 8 caracteres.");
+    return;
+  }
+  if(password !== confirmation){
+    status($("resetPasswordStatus"),"Las contraseñas no coinciden.");
+    return;
+  }
+  const button = $("saveNewPasswordBtn");
+  button.disabled = true;
+  button.textContent = "Guardando…";
+  try{
+    const {error} = await sb.auth.updateUser({password});
+    if(error) throw error;
+    status($("resetPasswordStatus"),"Contraseña actualizada. Ya podés ingresar al administrador.",true);
+    $("newPassword").value = "";
+    $("confirmNewPassword").value = "";
+    setTimeout(()=>location.reload(),1200);
+  }catch(error){
+    status($("resetPasswordStatus"),"No se pudo actualizar la contraseña: "+(error.message||String(error)));
+  }finally{
+    button.disabled = false;
+    button.textContent = "Guardar nueva contraseña";
+  }
+};
 
 $("logoutBtn").onclick =
 async () => {
@@ -1690,10 +1735,17 @@ async function init(){
 }
 
 
-sb.auth.onAuthStateChange(
-  () => init()
-);
-
+sb.auth.onAuthStateChange((event) => {
+  if(event === "PASSWORD_RECOVERY"){
+    $("loginCard").classList.add("hidden");
+    $("panel").classList.add("hidden");
+    $("resetPasswordCard").classList.remove("hidden");
+    return;
+  }
+  if(event === "SIGNED_OUT" || event === "SIGNED_IN" || event === "INITIAL_SESSION"){
+    init();
+  }
+});
 
 init();
 
