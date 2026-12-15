@@ -459,6 +459,7 @@ button{
 <h2>Banners principales</h2><div id="homeSlidesEditor"></div>
 <label>Imagen de inspiración de outfits</label><input id="homeEditorialImage" type="url" placeholder="URL directa de imagen">
 <h2 style="margin-top:22px">Productos destacados</h2><div id="homeFeaturedProducts"></div>
+<h2 style="margin-top:22px">Nuevos ingresos</h2><p class="note">Seleccioná manualmente las prendas que aparecerán en esta sección de la tienda.</p><div id="homeLatestProducts"></div>
 <h2 style="margin-top:22px">Secciones visibles</h2>
 <div class="home-toggles">
 <label><input type="checkbox" id="homeShowFeatured" checked> Productos destacados</label>
@@ -818,11 +819,12 @@ $("resetWidgetsBtn").addEventListener("click",()=>{
   $("widgetCartEnabled").checked=true;$("widgetClubEnabled").checked=true;$("widgetWhatsappEnabled").checked=true;
 });
 
-let homeAdmin={heroSlides:[],featuredProductIds:[],showFeatured:true,showLatest:true,showCategories:true,showCatalog:true};
+let homeAdmin={heroSlides:[],featuredProductIds:[],latestProductIds:[],showFeatured:true,showLatest:true,showCategories:true,showCatalog:true};
 async function loadHomepageSettingsAdmin(){
  const result=await sb.from("storefront_settings").select("settings").eq("id","homepage").maybeSingle();
  if(result.error){status($("homepageStatus"),result.error.message);return;}
- homeAdmin={heroSlides:[],featuredProductIds:[],showFeatured:true,showLatest:true,showCategories:true,showCatalog:true,...(result.data?.settings||{})};
+ homeAdmin={heroSlides:[],featuredProductIds:[],latestProductIds:[],showFeatured:true,showLatest:true,showCategories:true,showCatalog:true,...(result.data?.settings||{})};
+ if(!Array.isArray(homeAdmin.latestProductIds)){homeAdmin.latestProductIds=[...products].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,10).map(p=>p.id);}
  const host=$("homeSlidesEditor");host.innerHTML="";
  for(let i=0;i<3;i++){
   const slide=homeAdmin.heroSlides[i]||{};
@@ -835,11 +837,13 @@ async function loadHomepageSettingsAdmin(){
  $("homeShowCatalog").checked=homeAdmin.showCatalog!==false;
  $("homeFeaturedProducts").className="home-product-picker";
  $("homeFeaturedProducts").innerHTML=products.map(p=>'<label class="home-product-option"><input type="checkbox" value="'+esc(p.id)+'" '+(homeAdmin.featuredProductIds.map(String).includes(String(p.id))?'checked':'')+'>'+(p.image?'<img src="'+esc(p.image)+'" alt="">':'')+'<span>'+esc(p.name)+'<br>'+esc(p.category)+'</span></label>').join("");
+ $("homeLatestProducts").className="home-product-picker";
+ $("homeLatestProducts").innerHTML=products.map(p=>'<label class="home-product-option"><input type="checkbox" value="'+esc(p.id)+'" '+(homeAdmin.latestProductIds.map(String).includes(String(p.id))?'checked':'')+'>'+(p.image?'<img src="'+esc(p.image)+'" alt="">':'')+'<span>'+esc(p.name)+'<br>'+esc(p.category)+'</span></label>').join("");
 }
 $("saveHomepageBtn").addEventListener("click",async()=>{
  const slides=[];
  for(let i=0;i<3;i++){const image=$("homeImage"+i).value.trim();if(image)slides.push({image,title:$("homeTitle"+i).value.trim(),subtitle:$("homeSubtitle"+i).value.trim(),cta:$("homeCta"+i).value.trim(),category:$("homeCategory"+i).value.trim()});}
- const settings={heroSlides:slides,editorialImageUrl:$("homeEditorialImage").value.trim(),featuredProductIds:Array.from($("homeFeaturedProducts").querySelectorAll("input:checked")).map(x=>Number(x.value)),showFeatured:$("homeShowFeatured").checked,showLatest:$("homeShowLatest").checked,showCategories:$("homeShowCategories").checked,showCatalog:$("homeShowCatalog").checked};
+ const settings={heroSlides:slides,editorialImageUrl:$("homeEditorialImage").value.trim(),featuredProductIds:Array.from($("homeFeaturedProducts").querySelectorAll("input:checked")).map(x=>Number(x.value)),latestProductIds:Array.from($("homeLatestProducts").querySelectorAll("input:checked")).map(x=>Number(x.value)),showFeatured:$("homeShowFeatured").checked,showLatest:$("homeShowLatest").checked,showCategories:$("homeShowCategories").checked,showCatalog:$("homeShowCatalog").checked};
  const result=await sb.from("storefront_settings").upsert({id:"homepage",settings,updated_at:new Date().toISOString()},{onConflict:"id"});
  if(result.error){status($("homepageStatus"),"No se pudo guardar: "+result.error.message);return;}
  status($("homepageStatus"),"Página principal guardada correctamente.",true);
