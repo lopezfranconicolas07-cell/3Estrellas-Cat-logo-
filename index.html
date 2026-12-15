@@ -421,7 +421,7 @@ function productFromCurrentUrl() {
 }
 
 
-let homeSettings={heroSlides:[],featuredProductIds:[],showFeatured:true,showLatest:true,showCategories:true,showCatalog:true};
+let homeSettings={heroSlides:[],featuredProductIds:[],latestProductIds:null,showFeatured:true,showLatest:true,showCategories:true,showCatalog:true};
 let activeHeroIndex=0;
 function currentSlides(){return (homeSettings.heroSlides||[]).filter(slide=>slide&&slide.image);}
 function renderHero(){
@@ -500,7 +500,8 @@ function renderHome(){
  const featuredSection=document.querySelector("#featuredSection");featuredSection.style.display=homeSettings.showFeatured===false||!featured.length?"none":"";
  document.querySelector("#featuredProducts").innerHTML=featured.map((product,index)=>renderProductCard(product,index<2)).join("")||'<p class="empty">Elegí productos destacados desde Administración.</p>';
  const latestSection=document.querySelector("#latestSection");latestSection.style.display=homeSettings.showLatest===false?"none":"";
- document.querySelector("#latestProducts").innerHTML=[...products].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,10).map((product,index)=>renderProductCard(product,index<2)).join("");
+ const latest=Array.isArray(homeSettings.latestProductIds)?homeSettings.latestProductIds.map(id=>products.find(p=>String(p.id)===String(id))).filter(Boolean):[...products].sort((a,b)=>new Date(b.created_at||0)-new Date(a.created_at||0)).slice(0,10);
+ document.querySelector("#latestProducts").innerHTML=latest.map((product,index)=>renderProductCard(product,index<2)).join("")||"<p class=\"empty\">Elegí los nuevos ingresos desde Administración.</p>";
  const categoriesSection=document.querySelector("#categoryShowcase");categoriesSection.style.display=homeSettings.showCategories===false?"none":"";
  document.querySelector("#categoryTiles").innerHTML=categories.filter(c=>c!=="Todos").map(category=>'<button type="button" class="category-tile" data-tile-category="'+escapeHTML(category)+'">'+escapeHTML(category)+'<span>↗</span></button>').join("");
  const editorial=document.querySelector("#editorialImage");
