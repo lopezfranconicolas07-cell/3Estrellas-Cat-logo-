@@ -593,7 +593,7 @@
     };
     const button=document.querySelector("#threee-submit-order");button.disabled=true;button.textContent="Enviando pedido…";
     try{
-      const response=await fetch("https://pwiakszymoicfqxvkchm.supabase.co/functions/v1/threee-submit-order",{method:"POST",headers:{apikey:RECOVERY_API_KEY,Authorization:"Bearer "+RECOVERY_API_KEY,"Content-Type":"application/json",Prefer:"return=representation"},body:JSON.stringify(payload)});
+      const response=await fetch("https://pwiakszymoicfqxvkchm.supabase.co/functions/v1/threee-submit-order",{method:"POST",headers:{apikey:RECOVERY_API_KEY,Authorization:"Bearer "+RECOVERY_API_KEY,"Content-Type":"application/json"},body:JSON.stringify(payload)});
       const result=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(result?.error||result?.details||"No pudimos registrar tu pedido. Revisá los datos e intentá nuevamente.");
       const order=result?.order||result?.[0];if(!order?.order_number)throw new Error("No pudimos obtener el número del pedido.");
